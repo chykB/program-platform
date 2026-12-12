@@ -1,0 +1,52 @@
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.pem
+*.key
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# JavaScript and TypeScript
+node_modules/
+.pnpm-store/
+.next/
+out/
+dist/
+build/
+*.tsbuildinfo
+coverage/
+
+# Testing
+playwright-report/
+test-results/
+
+# Logs and temporary files
+*.log
+*.tmp
+*.swp
+tmp/
+
+# Local database and backup files
+*.sqlite3
+*.dump
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Local IDE settings
+.vscode/
+.idea/
