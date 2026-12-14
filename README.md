@@ -162,6 +162,25 @@ apps/backend/.venv/bin/ruff --version
 
 Keep development, test, staging and production environments isolated.
 
+### Frontend scaffold
+
+Run the development server from the repository root after installing
+the locked dependencies. Open `http://127.0.0.1:3000` to view the
+development preview.
+
+```bash
+pnpm --filter program-platform-web dev --hostname 127.0.0.1
+```
+
+Run the frontend checks from the repository root:
+
+```bash
+pnpm --filter program-platform-web lint
+pnpm --filter program-platform-web typecheck
+pnpm --filter program-platform-web test
+pnpm --filter program-platform-web build
+```
+
 ## Development Workflow
 
 Development follows the approved Implementation Plan.
