@@ -1,0 +1,34 @@
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+
+from app.api.health import router as health_router
+from app.platform.settings import Settings
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    app.state.ready = True
+    try:
+        yield
+    finally:
+        app.state.ready = False
+
+
+def create_app() -> FastAPI:
+    # The settings model loads required values from the process environment.
+    settings = Settings.model_validate({})
+    openapi_url = (
+        "/openapi.json" if settings.environment in {"development", "test"} else None
+    )
+    app = FastAPI(
+        title="Program Platform API",
+        openapi_url=openapi_url,
+        docs_url=None,
+        redoc_url=None,
+        lifespan=lifespan,
+    )
+    app.state.ready = False
+    app.include_router(health_router)
+    return app

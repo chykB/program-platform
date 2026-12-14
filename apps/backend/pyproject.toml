@@ -2,9 +2,30 @@
 name = "program-platform-backend"
 version = "0.0.0"
 requires-python = ">=3.12.3,<3.13"
+dependencies = [
+    "fastapi==0.168.0",
+    "pydantic==2.14.4",
+    "pydantic-settings==2.16.4",
+    "uvicorn==0.57.0",
+]
 
 [dependency-groups]
-dev = ["ruff==0.17.7"]
+dev = [
+    "httpx==0.29.0",
+    "pytest==9.2.0",
+    "ruff==0.17.7",
+]
 
 [tool.uv]
 required-version = "==0.13.9"
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.ruff]
+src = ["src"]
+
+[tool.pyright]
+include = ["src", "tests"]
+extraPaths = ["src"]

@@ -181,6 +181,31 @@ pnpm --filter program-platform-web test
 pnpm --filter program-platform-web build
 ```
 
+### Backend scaffold
+
+After installing the locked backend dependencies, start the API from the
+repository root with an explicit environment:
+
+```bash
+PROGRAM_PLATFORM_ENVIRONMENT=development uv run --project apps/backend --no-sync \
+  uvicorn app.main:create_app --factory --app-dir apps/backend/src --host 127.0.0.1
+```
+
+`PROGRAM_PLATFORM_ENVIRONMENT` is required and accepts `development`,
+`test`, `staging` and `production`. For local development, the OpenAPI
+document is at `http://127.0.0.1:8000/openapi.json`. Use `/health/live`
+for liveness and `/health/ready` for the API startup state. The scaffold
+has no service dependencies to check.
+
+Run the backend checks from the repository root:
+
+```bash
+uv run --project apps/backend --no-sync ruff check apps/backend
+uv run --project apps/backend --no-sync ruff format --check apps/backend
+pnpm exec pyright --project apps/backend --pythonpath apps/backend/.venv/bin/python
+uv run --project apps/backend --no-sync pytest apps/backend/tests
+```
+
 ## Development Workflow
 
 Development follows the approved Implementation Plan.
