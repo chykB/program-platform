@@ -107,14 +107,60 @@ Directories and files are introduced as required during implementation.
 
 ## Development Environment
 
-The primary development environment uses WSL2 Ubuntu on Windows
-with VS Code.
+Open the repository in VS Code connected to WSL2 Ubuntu. Run the setup
+commands from the repository root in the Ubuntu terminal.
 
-Development, test, staging and production environments must remain
-appropriately isolated.
+| Tool | Version |
+|---|---|
+| Node.js | 24.24.0 LTS |
+| pnpm | 10.34.10 |
+| CPython | 3.12.3 |
+| uv | 0.13.9 |
 
-Local setup instructions, environment variables, database configuration
-and application commands will be documented during M0.
+Use the existing NVM installation in the WSL project shell. Run
+`nvm install 24.24.0 --skip-default-packages` if needed, then select
+`nvm use 24.24.0` for that shell. Reuse pnpm 10.34.10 and uv 0.13.9.
+
+Use `/usr/bin/python3` from Ubuntu 24.04. The approved Ubuntu build is
+`3.12.3-1ubuntu0.18`, including Canonical's security backports.
+`.python-version` pins the development interpreter to `3.12.3`, and
+`apps/backend/pyproject.toml` declares the portable interpreter range
+`>=3.12.3,<3.13`.
+
+Reuse pnpm 10.34.10 if it is available with the selected Node.js. On a
+fresh setup, confirm `npm prefix --global` points to the active NVM
+version, then install the pinned pnpm into that prefix:
+
+```bash
+npm install --global --ignore-scripts --no-audit --no-fund pnpm@10.34.10
+```
+
+Confirm `node --version`, `pnpm --version` and `uv --version` match the
+table.
+
+```bash
+uv --no-python-downloads sync --project apps/backend --python /usr/bin/python3 --locked
+pnpm install --frozen-lockfile --ignore-scripts
+```
+
+The root pnpm workspace owns `apps/web` and the shared Pyright CLI.
+The uv project in `apps/backend` owns the backend environment and Ruff.
+`pnpm-lock.yaml` and `apps/backend/uv.lock` are the reproducible inputs
+for setup. Application packages, test runners and service configuration
+are introduced with their respective implementation tasks.
+
+Use these commands to check workspace discovery, the Python lock and
+the installed tooling:
+
+```bash
+pnpm --filter program-platform-web exec node -p 'require("./package.json").name'
+pnpm exec pyright --version
+uv --no-python-downloads lock --project apps/backend --python /usr/bin/python3 --check
+apps/backend/.venv/bin/python --version
+apps/backend/.venv/bin/ruff --version
+```
+
+Keep development, test, staging and production environments isolated.
 
 ## Development Workflow
 
