@@ -5,7 +5,9 @@ import pytest
 from httpx import ASGITransport, AsyncClient
 from pydantic import ValidationError
 
+from app.api import health
 from app.main import create_app
+from app.platform.settings import MigrationSettings
 
 
 @pytest.mark.parametrize(
@@ -15,6 +17,7 @@ from app.main import create_app
 def test_app_requires_a_valid_environment(
     monkeypatch: pytest.MonkeyPatch, value: str | None, error_type: str
 ) -> None:
+    set_unit_database_url(monkeypatch)
     if value is None:
         monkeypatch.delenv("PROGRAM_PLATFORM_ENVIRONMENT", raising=False)
     else:
@@ -35,6 +38,8 @@ def test_health_probes_follow_application_lifespan(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setenv("PROGRAM_PLATFORM_ENVIRONMENT", "test")
+    set_unit_database_url(monkeypatch)
+    monkeypatch.setattr(health, "database_is_ready", lambda engine: True)
     app = create_app()
 
     async def check_probes() -> None:
@@ -81,6 +86,7 @@ def test_openapi_is_available_in_local_environments(
     monkeypatch: pytest.MonkeyPatch, environment: str, expected_status: int
 ) -> None:
     monkeypatch.setenv("PROGRAM_PLATFORM_ENVIRONMENT", environment)
+    set_unit_database_url(monkeypatch)
     app = create_app()
 
     async def check_openapi() -> None:
@@ -98,3 +104,48 @@ def test_openapi_is_available_in_local_environments(
                 assert set(error_content) == {"application/problem+json"}
 
     asyncio.run(check_openapi())
+
+
+def set_unit_database_url(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv(
+        "PROGRAM_PLATFORM_DATABASE_URL",
+        "postgresql+psycopg://probe@127.0.0.1:1/program_platform_unit",
+    )
+
+
+@pytest.mark.parametrize(
+    ("value", "error_type"),
+    [(None, "missing"), ("sqlite:///invalid-marker", "value_error")],
+)
+def test_app_rejects_missing_or_unsafe_database_urls(
+    monkeypatch: pytest.MonkeyPatch, value: str | None, error_type: str
+) -> None:
+    monkeypatch.setenv("PROGRAM_PLATFORM_ENVIRONMENT", "test")
+    if value is None:
+        monkeypatch.delenv("PROGRAM_PLATFORM_DATABASE_URL", raising=False)
+    else:
+        monkeypatch.setenv("PROGRAM_PLATFORM_DATABASE_URL", value)
+
+    with pytest.raises(ValidationError) as error:
+        create_app()
+
+    errors = error.value.errors(include_input=False)
+    assert [(item["loc"], item["type"]) for item in errors] == [
+        (("database_url",), error_type)
+    ]
+    assert "invalid-marker" not in str(error.value)
+
+
+def test_migrations_require_their_own_database_setting(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    set_unit_database_url(monkeypatch)
+    monkeypatch.delenv("PROGRAM_PLATFORM_MIGRATION_DATABASE_URL", raising=False)
+
+    with pytest.raises(ValidationError) as error:
+        MigrationSettings.model_validate({})
+
+    errors = error.value.errors(include_input=False)
+    assert [(item["loc"], item["type"]) for item in errors] == [
+        (("migration_database_url",), "missing")
+    ]

@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app.api.health import router as health_router
+from app.platform.database import create_database_engine
 from app.platform.settings import Settings
 
 
@@ -14,6 +15,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         yield
     finally:
         app.state.ready = False
+        app.state.database_engine.dispose()
 
 
 def create_app() -> FastAPI:
@@ -30,5 +32,6 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
     app.state.ready = False
+    app.state.database_engine = create_database_engine(settings.database_url)
     app.include_router(health_router)
     return app

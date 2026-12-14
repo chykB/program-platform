@@ -5,6 +5,8 @@ from fastapi import APIRouter, Request, Response, status
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
+from app.platform.database import database_is_ready
+
 router = APIRouter(prefix="/health", tags=["health"])
 
 
@@ -16,7 +18,7 @@ class ReadinessProblem(BaseModel):
     type: str = "about:blank"
     title: str = "Service Unavailable"
     status: Literal[503] = 503
-    detail: str = "The API has not completed startup or is shutting down."
+    detail: str = "The API or its database is not ready."
     correlation_id: UUID
 
 
@@ -40,7 +42,7 @@ def liveness() -> HealthStatus:
     },
 )
 def readiness(request: Request, response: Response) -> HealthStatus | JSONResponse:
-    if request.app.state.ready:
+    if request.app.state.ready and database_is_ready(request.app.state.database_engine):
         response.headers["Cache-Control"] = "no-store"
         return HealthStatus(status="ready")
 

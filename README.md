@@ -191,11 +191,11 @@ PROGRAM_PLATFORM_ENVIRONMENT=development uv run --project apps/backend --no-sync
   uvicorn app.main:create_app --factory --app-dir apps/backend/src --host 127.0.0.1
 ```
 
-`PROGRAM_PLATFORM_ENVIRONMENT` is required and accepts `development`,
-`test`, `staging` and `production`. For local development, the OpenAPI
-document is at `http://127.0.0.1:8000/openapi.json`. Use `/health/live`
-for liveness and `/health/ready` for the API startup state. The scaffold
-has no service dependencies to check.
+`PROGRAM_PLATFORM_ENVIRONMENT` accepts `development`, `test`, `staging`
+and `production`. Set `PROGRAM_PLATFORM_DATABASE_URL` to the runtime
+PostgreSQL URL before startup. For local development, the OpenAPI document
+is at `http://127.0.0.1:8000/openapi.json`. Liveness checks the HTTP process.
+Readiness also requires a successful PostgreSQL query.
 
 Run the backend checks from the repository root:
 
@@ -204,6 +204,32 @@ uv run --project apps/backend --no-sync ruff check apps/backend
 uv run --project apps/backend --no-sync ruff format --check apps/backend
 pnpm exec pyright --project apps/backend --pythonpath apps/backend/.venv/bin/python
 uv run --project apps/backend --no-sync pytest apps/backend/tests
+```
+
+### PostgreSQL and migrations
+
+Use a dedicated local development database and supply its runtime URL as
+`PROGRAM_PLATFORM_DATABASE_URL`. Use URLs of the form
+`postgresql+psycopg://user:password@127.0.0.1:5432/database` and keep real
+credentials in the shell environment or an approved secret store.
+
+Set `PROGRAM_PLATFORM_MIGRATION_DATABASE_URL` separately using credentials
+authorized for migrations on the intended database. Run migrations as an
+explicit step from the repository root:
+
+```bash
+uv run --project apps/backend --no-sync alembic -c apps/backend/alembic.ini upgrade head
+uv run --project apps/backend --no-sync alembic -c apps/backend/alembic.ini current
+```
+
+The initial revision establishes Alembic history before application tables
+are introduced. The PostgreSQL integration test starts a private, temporary
+cluster using the installed PostgreSQL 16 server tools. It uses its own
+socket, databases and roles. Set `PROGRAM_PLATFORM_TEST_PG_BIN` if the tools
+are installed outside `/usr/lib/postgresql/16/bin`.
+
+```bash
+uv run --project apps/backend --no-sync pytest apps/backend/tests/test_postgres.py
 ```
 
 ## Development Workflow

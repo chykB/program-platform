@@ -3,9 +3,12 @@ name = "program-platform-backend"
 version = "0.0.0"
 requires-python = ">=3.12.3,<3.13"
 dependencies = [
+    "alembic==1.20.1",
     "fastapi==0.168.0",
+    "psycopg[binary]==3.3.10",
     "pydantic==2.14.4",
     "pydantic-settings==2.16.4",
+    "sqlalchemy==2.1.10",
     "uvicorn==0.57.0",
 ]
 
@@ -27,5 +30,5 @@ testpaths = ["tests"]
 src = ["src"]
 
 [tool.pyright]
-include = ["src", "tests"]
+include = ["src", "tests", "migrations"]
 extraPaths = ["src"]
