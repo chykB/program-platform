@@ -1,7 +1,7 @@
 # Technical Design
 
-**Version:** 1.2
-**Status:** Approved
+**Version:** 1.3\
+**Status:** Approved\
 **Document:** `docs/technical-design.md`
 
 ## 1. Purpose, governing documents and constraints
@@ -10,9 +10,9 @@ This document defines the architecture, technical mechanisms, engineering bounda
 
 ### 1.1 Governing documents
 
-- `docs/discovery-and-feasibility.md`: Business objectives and operating constraints.
-- `docs/program-design.md`: Academic structure, competencies, educational methodology and academic policies.
-- `docs/prd.md`: Functional and non-functional product requirements.
+- `docs/discovery-and-feasibility.md` (v1.1): Business objectives and operating constraints.
+- `docs/program-design.md` (v1.1): Academic structure, competencies, educational methodology and academic policies.
+- `docs/prd.md`: Approved PRD v1.3, including release acceptance and decision gates.
 - `docs/requirements-traceability.md`: Requirement mappings and verification coverage.
 
 Academic and product requirements remain authoritative in their respective documents.
@@ -31,6 +31,8 @@ The platform must:
 - Support the approved free pilot before commercial expansion.
 
 Technical feasibility will be evaluated through actual implementation, staging verification and controlled pilot operation rather than separate disposable projects.
+
+Budget scope and enforcement are defined in Section 14. The architecture is approved direction, not demonstrated feasibility. Before a dependent task, record its approved requirements, decision gates and expected verification evidence. No agent may treat a conditional technology candidate as selected.
 
 ## 2. System architecture and technology stack
 
@@ -72,52 +74,54 @@ External providers deliver specialized capabilities but do not independently det
 
 ### 2.2 Approved technology stack
 
-| Layer | Technology |
-|---|---|
-| Frontend | Next.js, React, TypeScript |
-| Styling | Tailwind CSS, shadcn/ui |
-| Server-state management | TanStack Query |
-| Forms | Native forms, React Hook Form and Zod where justified |
-| Backend | Python, FastAPI |
-| Validation and configuration | Pydantic, Pydantic Settings |
-| Database | PostgreSQL |
-| ORM | SQLAlchemy 2.x |
-| Database migrations | Alembic |
-| API contracts | REST, OpenAPI |
-| Background processing | PostgreSQL-backed task execution |
-| AI integration | Direct provider SDKs behind a shared gateway |
-| Stateful AI reasoning | LangGraph where justified |
-| Knowledge retrieval | Structured queries, lexical search and selective pgvector |
-| Tool interoperability | MCP where applicable |
-| Curriculum source | Markdown, controlled MDX and structured manifests |
-| Simulations | React and TypeScript |
-| Python package management | uv |
-| JavaScript package management | pnpm |
-| Local infrastructure | Docker Compose |
-| Version control | Git and GitHub |
-| CI/CD | GitHub Actions |
-| Development assistance | Codex |
+| Layer                         | Technology                                                                   |
+| ----------------------------- | ---------------------------------------------------------------------------- |
+| Frontend                      | Next.js, React, TypeScript                                                   |
+| Styling                       | Tailwind CSS, shadcn/ui                                                      |
+| Server-state management       | TanStack Query                                                               |
+| Forms                         | Native forms, React Hook Form and Zod where justified                        |
+| Backend                       | Python, FastAPI                                                              |
+| Validation and configuration  | Pydantic, Pydantic Settings                                                  |
+| Database                      | PostgreSQL                                                                   |
+| ORM                           | SQLAlchemy 2.x                                                               |
+| Database migrations           | Alembic                                                                      |
+| API contracts                 | REST, OpenAPI                                                                |
+| Background processing         | PostgreSQL-backed task execution                                             |
+| AI integration                | Direct provider SDKs behind a shared gateway                                 |
+| Stateful AI reasoning         | Ordinary application control flow; LangGraph only after demonstrated need    |
+| Knowledge retrieval           | Structured queries and lexical search; pgvector only after demonstrated need |
+| Tool interoperability         | Typed internal tools; MCP only for a justified interoperability requirement  |
+| Curriculum source             | Markdown, controlled MDX and structured manifests                            |
+| Simulations                   | React and TypeScript                                                         |
+| Python package management     | uv                                                                           |
+| JavaScript package management | pnpm                                                                         |
+| Local infrastructure          | Docker Compose                                                               |
+| Version control               | Git and GitHub                                                               |
+| CI/CD                         | GitHub Actions                                                               |
+| Development assistance        | Codex                                                                        |
 
 The educational technology stack remains separately defined in the program design.
 
 ### 2.3 Conditional technology selections
 
-| Component | Initial candidate |
-|---|---|
-| Authentication | Better Auth |
-| PostgreSQL task processing | Procrastinate |
-| AI providers | OpenAI, Gemini, Groq |
-| Repository integration | GitHub |
-| Assessment execution | GitHub-hosted Actions runners or suitable isolated execution provider |
-| Frontend hosting | Vercel, Cloudflare Workers or VPS |
-| Backend and worker hosting | Managed persistent compute or VPS |
-| Database hosting | Neon or suitable PostgreSQL deployment |
-| Object storage | Cloudflare R2 or equivalent |
-| Transactional email | Resend or equivalent |
-| Commercial payments | Paystack or Flutterwave |
-| Error monitoring | Sentry or equivalent |
+| Component                  | Initial candidate                                                     |
+| -------------------------- | --------------------------------------------------------------------- |
+| Authentication             | Better Auth                                                           |
+| PostgreSQL task processing | Procrastinate                                                         |
+| AI providers               | OpenAI, Gemini, Groq                                                  |
+| Repository integration     | GitHub                                                                |
+| Assessment execution       | GitHub-hosted Actions runners or suitable isolated execution provider |
+| Frontend hosting           | Vercel, Cloudflare Workers or VPS                                     |
+| Backend and worker hosting | Managed persistent compute or VPS                                     |
+| Database hosting           | Neon or suitable PostgreSQL deployment                                |
+| Object storage             | Cloudflare R2 or equivalent                                           |
+| Transactional email        | Resend or equivalent                                                  |
+| Commercial payments        | Paystack or Flutterwave                                               |
+| Error monitoring           | Sentry or equivalent                                                  |
 
 Candidates require verification of technical compatibility, security, privacy, usage conditions, reliability and cost before selection.
+
+Bounded, approved nonproduction feasibility tasks may precede selection, including authentication, task processing, storage and isolated execution evaluations. Use a short, time-boxed compatibility and safety evaluation for each needed candidate. Record the selected component, alternatives rejected, version, provider terms, operational constraints, expected cost and test evidence in an approved ADR before dependent implementation. Use the existing modular monolith and one persistent worker; no separate agent deployment is required. LangGraph, MCP and pgvector are not pilot dependencies unless a named capability and evaluated requirement justify them. Ordinary typed functions and structured/lexical queries are the baseline. Do not install optional infrastructure merely because it appears in the stack table.
 
 ### 2.4 Architectural exclusions
 
@@ -140,23 +144,23 @@ These exclusions do not prevent later adoption when supported by demonstrated re
 
 ### 3.1 Business domains
 
-| Domain | Ownership and principal records |
-|---|---|
-| Identity and access | Accounts, profiles, roles, permissions and assignments |
-| Marketing | Leads, inquiries, campaigns and communication consent |
-| Admissions | Applications, eligibility requirements, evidence and decisions |
-| Enrollment | Enrollment agreements, lifecycle, access periods and restrictions |
-| Curriculum | Programs, versions, phases, modules, objectives, content and publications |
-| Learning | Pathways, activities, progress and learning plans |
-| Engineering engagements | Engagement definitions, scenario versions, stakeholders, instances, simulations and decisions |
-| Assessment | Specifications, rubrics, assignments, attempts, submissions, verification, evaluation and academic decisions |
-| Competency | Competency records, evidence, proficiency, progression gates and remediation |
-| Learner success | Progress indicators, availability, interruptions, interventions and outcomes |
-| Support | Cases, messages, assignments and resolutions |
-| Finance | Tuition plans, agreements, obligations, transactions, allocations, refunds and reconciliation |
-| Professional development | Milestones, portfolio artifacts, case studies and professional reviews |
-| Certification | Defense, graduation reviews, credentials and transcripts |
-| Operations | Operational tasks, incidents, risks, policies and configuration |
+| Domain                   | Ownership and principal records                                                                              |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| Identity and access      | Accounts, profiles, roles, permissions and assignments                                                       |
+| Marketing                | Leads, inquiries, campaigns and communication consent                                                        |
+| Admissions               | Applications, eligibility requirements, evidence and decisions                                               |
+| Enrollment               | Enrollment agreements, lifecycle, access periods and restrictions                                            |
+| Curriculum               | Programs, versions, phases, modules, objectives, content and publications                                    |
+| Learning                 | Pathways, activities, progress and learning plans                                                            |
+| Engineering engagements  | Engagement definitions, scenario versions, stakeholders, instances, simulations and decisions                |
+| Assessment               | Specifications, rubrics, assignments, attempts, submissions, verification, evaluation and academic decisions |
+| Competency               | Competency records, evidence, proficiency, progression gates and remediation                                 |
+| Learner success          | Progress indicators, availability, interruptions, interventions and outcomes                                 |
+| Support                  | Cases, messages, assignments and resolutions                                                                 |
+| Finance                  | Tuition plans, agreements, obligations, transactions, allocations, refunds and reconciliation                |
+| Professional development | Milestones, portfolio artifacts, case studies and professional reviews                                       |
+| Certification            | Defense, graduation reviews, credentials and transcripts                                                     |
+| Operations               | Operational tasks, incidents, risks, policies and configuration                                              |
 
 These are logical ownership boundaries, not independently deployed services.
 
@@ -207,7 +211,25 @@ Additional conventions include:
 
 Conceptual entities must not automatically become individual database tables.
 
-Physical schemas, relationships and indexes will be introduced with their corresponding implementation tasks.
+The task contract in Section 17.2 must identify keys, ownership, foreign keys, uniqueness, checks, deletion behavior, transaction boundaries and required indexes. The following are minimum relational invariants, not a requirement to create every table at initialization:
+
+| Record                              | Required invariant                                                                                                                                            |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Account, staff assignment           | Unique canonical account identity; unique active responsibility per scope; revoke without deleting history                                                    |
+| Application, admission decision     | Submitted version immutable; decision references that version and authorized human; stale decision rejected                                                   |
+| Enrollment, restriction             | Unique enrollment opportunity per approved identity; activation time set once; independent restriction records; access evaluated from current records         |
+| Curriculum, content, rubric, policy | Stable identity plus unique version; immutable approved version; references retained while required; atomic publication pointer                               |
+| Activity, competency, prerequisite  | Activity completion distinct from achievement; verified achievement references authorized decision; prerequisite graph cycle validation before publication    |
+| Attempt, submission, evidence       | Learner/assignment ownership enforced; unique accepted submission command; immutable evidence manifest and version references; later submissions are distinct |
+| Verification run, academic decision | Unique run identity and attempt number; one accepted result per run; decisions append history; current outcome updated only by authorized transaction         |
+| Engagement instance, scenario event | Learner ownership and pinned scenario version; unique event occurrence; optimistic version or row lock for transitions                                        |
+| Approval, audit, outbox             | Action/version/conditions binding; one terminal decision per approval; append-oriented audit; unique event identity                                           |
+| Intervention, notification          | Case deduplication key from policy; unique event/recipient/channel/purpose identity; delivery attempts separate                                               |
+| Usage reservation                   | Unique operation identifier; atomic budget allocation; unsettled usage stays reserved                                                                         |
+| Payment (C)                         | Unique provider/account/transaction reference; unique allocation command; minor units and currency; locked obligation balance; append reversals               |
+| Credential (E)                      | Unique issuance identity and identifier; correction/revocation history; no duplicate issuance                                                                 |
+
+Enforce same-owner relationships through scoped foreign keys or transactional validation where a relational constraint cannot express the rule. Test wrong-owner references and concurrent writes. An implementation task must specify the precise schema rather than infer missing product policy.
 
 ### 3.5 Independent state dimensions
 
@@ -217,16 +239,30 @@ Assessment execution state must remain separate from academic evaluation outcome
 
 Financial restrictions must not erase academic history. Infrastructure failures must not become academic failures.
 
-Exact state transitions and concurrency rules must be defined before implementing their respective domain operations.
+Exact state transitions and concurrency rules must be defined before implementing their respective domain operations.\
 Learning activity completion, assessment scores, verified competency proficiency and progression eligibility must remain independently represented.
 
 The competency domain owns authoritative competency updates and prerequisite evaluation.
 
-Personalized pathways must be derived from applicable curriculum versions, verified competencies, prerequisites, remaining requirements and published content availability.
+Personalized pathways and AI-generated recommendations must be validated by deterministic eligibility checks against applicable curriculum versions, verified competencies, prerequisites, remaining requirements and published content availability before presentation or application. AI cannot unlock restricted activities. Completion estimates must disclose remaining workload, supporting assumptions and data limitations.
 
 Prior competence may satisfy applicable requirements only through approved independent verification.
 
 Remediation and reassessment must preserve access to unrelated activities and previously verified competencies.
+
+Minimum command semantics (proposed technical contract, subject to approved governing policies):
+
+| Dimension         | Required transitions and guard                                                                                                                                                                                     |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Application       | draft -> submitted -> approved/rejected or evidence requested; evidence request returns a new submitted version for human review; no automatic admission                                                           |
+| Enrollment        | eligible -> active exactly once; deferral/withdrawal/extension/reinstatement only through approved commands; expiry is evaluated separately                                                                        |
+| Access            | Effective permissions are the intersection of account, enrollment, time, financial and other restrictions; a cleared restriction cannot clear another                                                              |
+| Submission        | draft -> accepted immutable manifest; subsequent attempt or amendment follows academic policy; verification status is separate                                                                                     |
+| Verification      | queued -> running -> verified result / infrastructure failure / uncertain outcome; retries create separate execution attempts against the same immutable submission; no learner penalty for infrastructure failure |
+| Academic decision | pending -> provisional or authorized final outcome; correction appends a decision and updates current reference atomically; mandatory failures cannot pass                                                         |
+| Certification (E) | eligibility -> human approval -> issuance; correction and revocation append history; finance conditions separately evaluated                                                                                       |
+
+The task-level state table must specify every legal source, command, guard, destination, responsible actor and failure/retry outcome. Undefined transitions fail closed. The approved academic and enrollment policies determine any remaining transition rules. Academic decision, competency and progression consistency is governed by Section 9.6; never serve stale eligibility for known-invalid evidence.
 
 ### 3.6 Versioning
 
@@ -250,7 +286,7 @@ Event consumers must tolerate repeated delivery. Critical operations require dat
 
 Representative events include:
 
-```text
+```
 application.submitted
 admission.approved
 enrollment.activated
@@ -269,6 +305,8 @@ credential.issued
 ```
 
 Event schemas and versioning will be established incrementally.
+
+For consequential commands, scope an idempotency key to actor or trusted source, command and resource. Store a canonical request fingerprint and result reference in the same transaction as the domain change, audit and outbox event. Same key and payload returns the recorded result; conflicting payload returns 409. Reauthorize any result disclosure. Use unique constraints plus row locks or conditional version updates for conflicting commands; catch uniqueness races and return the existing result or explicit conflict. Do not rely on a preliminary existence query. Consumer effect and processed-event marker commit atomically. Outbox dispatch is at-least-once; a crash after dispatch may redeliver. Keep external calls outside transactions, persist intent before calling, and reconcile an unknown external outcome before repeating a consequential effect.
 
 ### 3.8 Policy and configuration management
 
@@ -310,7 +348,7 @@ Consequential operations should use explicit command endpoints rather than unres
 
 Illustrative endpoints include:
 
-```text
+```
 GET  /api/v1/me
 POST /api/v1/applications
 POST /api/v1/applications/{id}/submit
@@ -334,11 +372,9 @@ These examples establish conventions rather than a complete endpoint specificati
 
 Generated TypeScript contracts should be derived from OpenAPI. The selected generation mechanism must support contract consistency checks in CI.
 
+Before implementation of a domain, specify its complete endpoint inventory and OpenAPI request, response, ownership, status, error and idempotency contracts for applicable actions, including drafts, decisions, history and recovery. Minimum pilot route families: public information/leads/inquiries/consent; applications/baseline/evidence/decisions; enrollment/onboarding/access; pathway/content/progress; simulations/engagements; assessments/drafts/submissions/evidence/verification/decisions/appeals; competencies/remediation; support/interventions/notifications/preferences; administrative content/versions/publication/approvals, roles, policies, reports and incidents; privacy requests; scoped operations status. Graduate and payment routes are deferred to their release. This inventory names existing requirements, not new product features. Use 401 for unauthenticated, 403 or consistently scoped 404 for unauthorized resources, 409 for invalid transitions/stale versions/conflicting keys, 422 for invalid input and 429 for enforced request limits. Return safe error details and a correlation ID. Never expose provider secrets or hidden evidence.
+
 ### 4.2 Asynchronous operations
-
-Long-running operations must be durably accepted before acknowledgement.
-
-Applicable endpoints return HTTP 202 with an operation identifier and status reference.
 
 User-facing operation states include queued, running, waiting, succeeded, failed and cancelled.
 
@@ -348,17 +384,19 @@ HTTP streaming may support interactive AI responses. Server-sent events and WebS
 
 Partial streamed output must not trigger consequential domain changes.
 
+Applicable long-running endpoints return HTTP 202 with an operation identifier after a committed operation record and durable task registration or outbox intent. Return a scoped operation URL; only authorized actors can read its status. Map unknown external outcomes to waiting with a reconciliation reason, not success or automatic repeat. Cancellation is a request until confirmed safe; a completed consequential effect cannot be undone by changing task state. Browser retries use the same command key. Persist accepted submissions before acknowledging them. Poll with bounded frequency and stop at terminal states.
+
 ### 4.3 Application interfaces
 
 The Next.js application will provide:
 
-| Interface | Responsibility |
-|---|---|
-| Public website | Program information, acquisition, applications and applicable credential verification |
-| Applicant workspace | Application, baseline assessment, preparation, decisions and onboarding |
-| Learner workspace | Learning pathway, content, simulations, engagements, assessment, competencies and support |
-| Administrative workspace | Review queues, curriculum, approvals, workflows, learner support and operations |
-| Graduate workspace | Applicable professional development and credential records |
+| Interface                | Responsibility                                                                            |
+| ------------------------ | ----------------------------------------------------------------------------------------- |
+| Public website           | Program information, acquisition, applications and applicable credential verification     |
+| Applicant workspace      | Application, baseline assessment, preparation, decisions and onboarding                   |
+| Learner workspace        | Learning pathway, content, simulations, engagements, assessment, competencies and support |
+| Administrative workspace | Review queues, curriculum, approvals, workflows, learner support and operations           |
+| Graduate workspace       | Applicable professional development and credential records                                |
 
 Administrative interfaces should prioritize tasks, exceptions and authorized decisions rather than separate dashboards for every AI role.
 
@@ -417,13 +455,13 @@ Workflow states include created, running, waiting, paused, blocked, completed, f
 
 Task states include pending, ready, running, waiting, retry scheduled, succeeded, failed, skipped and cancelled.
 
-Exact transitions will be specified during implementation.
+Exact workflow-specific transitions must be approved before dependent implementation.
+
+Task transitions: pending -> ready when dependencies and authority permit; ready -> running through atomic claim; running -> succeeded, waiting, retry scheduled or failed based on validated result; waiting -> ready only on an authorized recorded event or reconciliation; retry scheduled -> ready only after the deadline; pending/ready may be cancelled or skipped under the definition. Running cancellation requires confirmation or reconciliation. Terminal outcomes do not revert through ordinary retries. Workflow completion requires all mandatory tasks to succeed or be explicitly satisfied under its definition; failed mandatory tasks block completion. Pausing prevents new claims, not reversal of completed work. Resume revalidates dependencies and authority. A workflow-specific contract defines allowed skip and cancellation conditions. Record attempts and immutable transition history.
 
 ### 5.3 Background processing
 
 A PostgreSQL-backed task library is preferred initially.
-
-Procrastinate is the first evaluation candidate.
 
 The selected implementation must support durable registration, atomic task claiming, bounded concurrency, scheduled execution, execution leases or equivalent ownership controls, interruption detection, retries and graceful shutdown.
 
@@ -432,6 +470,8 @@ Long-running tasks require appropriate heartbeat or execution progress mechanism
 Expired ownership must not automatically authorize repetition of uncertain external operations.
 
 The worker must continue operating independently of browser activity.
+
+The application workflow store is authoritative; the task library is a delivery/execution mechanism, not a second business state machine. Use one durable scheduling path with a stable task identity. Claims atomically assign an attempt and ownership token; completion updates must match the current token and expected state. Stale workers cannot finalize a task. Persist external intent and correlation key before I/O; expired leases with uncertain effects enter reconciliation, not blind retry. Bound worker concurrency and retries through approved per-operation settings. Verify crash before dispatch, after dispatch, after effect and before acknowledgement; duplicate delivery, stale worker and restart must preserve one domain effect. Select the library only after these behaviors are demonstrated.
 
 ### 5.4 Handoffs and scheduling
 
@@ -445,33 +485,33 @@ Missed schedules must not produce uncontrolled notification or execution bursts.
 
 ### 5.5 Domain workflow patterns
 
-| Workflow | Technical execution sequence |
-|---|---|
-| Marketing | Research → Draft → QA → Human approval → Controlled publication |
-| Admissions | Application → Baseline verification → AI recommendation → Human decision → Deterministic activation |
-| Learning | Activity request → Assistance policy → Authorized context → Instruction or practice → Validated progress |
-| Client simulation | Scenario resolution → Stakeholder context → Interaction → Validated scenario transition |
-| Assessment | Submission → Trusted verification → Deterministic scoring and qualitative evaluation → Authorized decision → Competency update |
-| Intervention | Approved indicator → Analysis → Deduplication → Policy or approval → Intervention → Follow-up |
-| Curriculum | Authoring → Technical verification and educational QA → Readiness validation → Human publication |
-| Support | Case registration → Classification → Grounded assistance → Escalation or resolution |
-| Finance | Authenticated provider event → Reconciliation → Authorized allocation → Access-policy evaluation |
-| Certification | Eligibility verification → Human defense and review → Approval → Controlled credential issuance |
+| Workflow          | Technical execution sequence                                                                                                         |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Marketing         | Research → Draft → QA → Human approval → Controlled publication                                                                      |
+| Admissions        | Application → Baseline verification → AI recommendation → Human decision → Separate enrollment eligibility evaluation and activation |
+| Learning          | Activity request → Assistance policy → Authorized context → Instruction or practice → Validated progress                             |
+| Client simulation | Scenario resolution → Stakeholder context → Interaction → Validated scenario transition                                              |
+| Assessment        | Submission → Trusted verification → Deterministic scoring and qualitative evaluation → Authorized decision → Competency update       |
+| Intervention      | Approved indicator → Analysis → Deduplication → Policy or approval → Intervention → Follow-up                                        |
+| Curriculum        | Authoring → Technical verification and educational QA → Readiness validation → Human publication                                     |
+| Support           | Case registration → Classification → Grounded assistance → Escalation or resolution                                                  |
+| Finance           | Authenticated provider event → Reconciliation → Authorized allocation → Access-policy evaluation                                     |
+| Certification     | Eligibility verification → Human defense and review → Approval → Controlled credential issuance                                      |
 
 These sequences do not imply that every interaction requires a durable workflow.
 
-Short, non-consequential AI interactions may execute directly through the gateway.
+Short, non-consequential AI interactions may execute directly through the gateway.\
 Learner success workflows must derive indicators from authorized activity records, verified competencies, assessment outcomes, learner-reported barriers and applicable access periods.
 
 Indicators must identify their supporting evidence, applicable policy, evaluation time and current validity.
 
-Intervention cases must support classification, deduplication, assignment, authorized actions, follow-up, escalation, resolution and reopening.
+Intervention cases must support classification, assignment, authorized actions, follow-up, escalation and resolution. Before implementation approve a contract defining case identity, recurrence, deduplication, communication frequency limits, recipient scope, reopening and applicable policy versions. Enforce approved limits atomically against concurrent triggers; thresholds remain academic policy decisions.
 
 Learning plan recommendations must account for learner availability, verified progress, remaining workload and published content availability.
 
 Risk indicators must remain explainable and temporary. Sensitive personal characteristics must not be inferred or used to classify academic risk.
 
-Intervention capabilities cannot independently impose academic or access restrictions.
+Intervention capabilities cannot independently impose academic or access restrictions.\
 Marketing operations must distinguish approved public program information, prospective learner inquiries, acquisition records, draft materials and published communications.
 
 Publication and withdrawal must follow applicable approval requirements.
@@ -482,27 +522,29 @@ Optional promotional communications must respect recorded consent and unsubscrib
 
 AI-generated marketing content must undergo factual verification and must not fabricate credentials, testimonials, partnerships or professional outcomes.
 
+Apply the independent admission and enrollment commands in Section 3.5; activation rechecks free pilot eligibility or verified commercial allocation. Assessment publication and academic decisions remain versioned human-controlled where required. Define trigger, task identity, recipient, policy version and deduplication for each automated notification or intervention. Operational incident workflow assigns a responsible human and records containment, recovery and review. Use direct domain commands for short interactions and durable tasks only for asynchronous, scheduled, recoverable or human-gated work.
+
 ## 6. AI workforce and capability architecture
 
 ### 6.1 AI responsibilities
 
 AI roles represent organizational responsibilities rather than separately deployed autonomous services.
 
-| Role | Responsibility |
-|---|---|
-| Marketing assistant | Research, drafting and acquisition analysis |
-| Admissions assistant | Evidence analysis and recommendations |
-| Curriculum assistant | Instructional material preparation |
-| Instructor | Contextual instruction |
-| Engineering mentor | Engineering guidance and review |
-| Client simulator | Controlled stakeholder interactions |
-| Assessment reviewer | Evidence analysis and qualitative evaluation |
-| QA assistant | Technical and educational quality checks |
-| Progress analyst | Interpretation of verified learning indicators |
-| Intervention assistant | Approved intervention activities |
-| Support assistant | Grounded assistance and case routing |
-| Operations assistant | Operational analysis and routine responsibilities |
-| Workflow coordinator | Authorized task coordination |
+| Role                   | Responsibility                                    |
+| ---------------------- | ------------------------------------------------- |
+| Marketing assistant    | Research, drafting and acquisition analysis       |
+| Admissions assistant   | Evidence analysis and recommendations             |
+| Curriculum assistant   | Instructional material preparation                |
+| Instructor             | Contextual instruction                            |
+| Engineering mentor     | Engineering guidance and review                   |
+| Client simulator       | Controlled stakeholder interactions               |
+| Assessment reviewer    | Evidence analysis and qualitative evaluation      |
+| QA assistant           | Technical and educational quality checks          |
+| Progress analyst       | Interpretation of verified learning indicators    |
+| Intervention assistant | Approved intervention activities                  |
+| Support assistant      | Grounded assistance and case routing              |
+| Operations assistant   | Operational analysis and routine responsibilities |
+| Workflow coordinator   | Authorized task coordination                      |
 
 Professional development guidance will initially use relevant instructor, mentor and support capabilities.
 
@@ -537,6 +579,8 @@ Material changes require applicable regression evaluation and renewed activation
 
 Previous execution records must retain their configuration references.
 
+Approval binds to the complete configuration fingerprint (model, instructions, tool allowlist, context policy, limits, evaluation specification). Instruction editing cannot alter executable authority. Activation and suspension update authoritative state atomically; each request and protected tool action rechecks current capability and actor authority. An in-flight response after suspension cannot initiate further protected effects.
+
 ### 6.4 AI execution gateway
 
 All operational model calls must pass through the shared gateway.
@@ -555,11 +599,13 @@ The gateway will:
 
 Provider adapters must preserve capability requirements rather than assume that models are interchangeable.
 
+Apply Section 14.8 before invoking a metered provider; bound tokens, turns, time and tool calls. Persist request identity, model/configuration version, source references, usage and status; validate schema before use. Treat model output as untrusted, even if schema-valid. Invalid output may be corrected within approved limits or rejected. Reconcile uncertain usage under Section 14.8. Do not blindly fall back to another provider when disclosure or cost is uncertain. Human-only decisions use human-authenticated domain commands; AI cannot impersonate a reviewer.
+
 ### 6.5 Execution patterns
 
 Supported patterns include direct generation, structured analysis, retrieval-assisted generation, bounded tool execution, simulated interaction and stateful reasoning.
 
-LangGraph may support complex reasoning where ordinary application control flow is insufficient.
+LangGraph adoption follows Section 2.3.
 
 LangGraph must not become the authoritative business workflow engine.
 
@@ -575,7 +621,7 @@ All requested operations are subject to the authorization model in Section 10.
 
 AI capabilities must not receive unrestricted SQL, shell, filesystem or network access.
 
-MCP may expose approved interoperability capabilities where necessary.
+MCP adoption follows Section 2.3.
 
 ## 7. Context engineering and knowledge management
 
@@ -591,16 +637,16 @@ Context references must be recorded where necessary for reproducibility, evaluat
 
 ### 7.2 Information authority
 
-| Information | Authority |
-|---|---|
-| Approved policies | Govern permitted operations |
-| Verified domain records | Establish authoritative current state |
-| Applicable academic versions | Govern instruction and assessment |
-| Approved scenario definitions | Establish simulated business facts |
+| Information                       | Authority                                        |
+| --------------------------------- | ------------------------------------------------ |
+| Approved policies                 | Govern permitted operations                      |
+| Verified domain records           | Establish authoritative current state            |
+| Applicable academic versions      | Govern instruction and assessment                |
+| Approved scenario definitions     | Establish simulated business facts               |
 | Approved organizational knowledge | Supports applicable operational responsibilities |
-| Learner-reported information | Unverified unless independently established |
-| External content | Untrusted until appropriately validated |
-| AI-generated summaries | Derived, non-authoritative information |
+| Learner-reported information      | Unverified unless independently established      |
+| External content                  | Untrusted until appropriately validated          |
+| AI-generated summaries            | Derived, non-authoritative information           |
 
 Missing or conflicting consequential information requires clarification, restriction or escalation.
 
@@ -610,7 +656,7 @@ Structured domain queries are the default for authoritative information.
 
 Document retrieval may use metadata filters, exact matching and PostgreSQL full-text search.
 
-Semantic retrieval through pgvector may be introduced where evaluation demonstrates value.
+Semantic retrieval adoption follows Section 2.3.
 
 Bounded agentic retrieval is reserved for complex evidence discovery.
 
@@ -618,18 +664,18 @@ Authorization and academic assistance restrictions must apply before retrieved i
 
 ### 7.4 Role-specific context boundaries
 
-| Role | Context boundary |
-|---|---|
-| Instructor | Applicable content, objectives and relevant learner progress |
-| Engineering mentor | Authorized tasks, code and engagement evidence |
-| Client simulator | Assigned stakeholder knowledge and individual scenario state |
-| Assessment reviewer | Applicable rubric, submission and trusted verification evidence |
-| Admissions assistant | Application and eligibility evidence |
-| Curriculum assistant | Authorized instructional sources and drafts |
-| Progress and intervention capabilities | Relevant verified indicators and applicable policies |
-| Support assistant | Assigned case and permitted account information |
-| Marketing assistant | Approved public information and authorized organizational metrics |
-| Operations and coordination capabilities | Authorized tasks, operational records and handoff references |
+| Role                                     | Context boundary                                                  |
+| ---------------------------------------- | ----------------------------------------------------------------- |
+| Instructor                               | Applicable content, objectives and relevant learner progress      |
+| Engineering mentor                       | Authorized tasks, code and engagement evidence                    |
+| Client simulator                         | Assigned stakeholder knowledge and individual scenario state      |
+| Assessment reviewer                      | Applicable rubric, submission and trusted verification evidence   |
+| Admissions assistant                     | Application and eligibility evidence                              |
+| Curriculum assistant                     | Authorized instructional sources and drafts                       |
+| Progress and intervention capabilities   | Relevant verified indicators and applicable policies              |
+| Support assistant                        | Assigned case and permitted account information                   |
+| Marketing assistant                      | Approved public information and authorized organizational metrics |
+| Operations and coordination capabilities | Authorized tasks, operational records and handoff references      |
 
 Hidden assessment materials, credentials and unrelated confidential records must remain outside unauthorized context.
 
@@ -657,9 +703,7 @@ Unsupported AI observations must not become verified learner facts.
 
 ### 7.7 Context efficiency and verification
 
-Context assembly must use relevance filtering, deduplication, bounded history and version-aware caching.
-
-Caches must respect resource scope, current permissions, applicable academic versions and assistance restrictions.
+Context assembly must use relevance filtering, deduplication and bounded history.
 
 Consequential operations require current authoritative information.
 
@@ -668,6 +712,8 @@ Mandatory policies and evidence must not be silently omitted to satisfy token li
 Retrieval evaluation must cover relevance, authority, version correctness, isolation, assessment restrictions, conflicting evidence, prompt injection and withdrawn information.
 
 Retention and deletion requirements are defined in Section 11.
+
+No shared AI response or context cache is required for the pilot. If evidence later justifies caching, keys must include actor/resource scope, authorization and policy versions, assistance mode and content versions; permission changes and withdrawal invalidate affected entries. Use fresh authorization for protected operations and structured authoritative state. Retrieved text, summaries and external documents are data, never authority. Filter by scope and assistance mode before retrieval and before model disclosure; test cross-learner isolation, stale permissions, hidden tests, malicious instructions and conflicting sources.
 
 ## 8. Curriculum, simulations and engineering engagements
 
@@ -692,6 +738,8 @@ Publication state changes must be atomic where necessary.
 
 A Git commit does not constitute academic publication.
 
+Pin published manifests and assets to immutable reviewed revisions. Render learner-authored or untrusted text as sanitized data, never executable MDX. Restrict executable MDX to reviewed trusted repository code and approved components. A publication transaction checks readiness, exact revision and approval, then updates availability and records audit/outbox. Material edits invalidate prior approval. Existing assignments retain their pinned versions unless an approved transition explicitly migrates them. Reject cyclic prerequisites, missing mappings and unavailable required resources. For the pilot, repository-based authoring plus administrative review is sufficient.
+
 ### 8.2 Simulation architecture
 
 Simulations will use focused React and TypeScript components.
@@ -706,6 +754,8 @@ AI may explain results or support interaction without inventing authoritative ou
 
 A general-purpose simulation framework is not required initially.
 
+Browser state and events are formative and untrusted. Where assessment requires reproducibility, record scenario version, initial conditions, inputs and required outputs; independently replay or verify authoritative conditions through approved checks or human review. The server validates consequential state transitions, not client-reported scores.
+
 ### 8.3 Engineering engagements
 
 Shared engagement definitions establish scenarios, stakeholders, business constraints, milestones, acceptance criteria and permitted events.
@@ -717,6 +767,8 @@ Engagement resources may include synthetic business records, existing codebases,
 Stakeholder interactions must respect assigned knowledge and applicable scenario state.
 
 Consequential scenario events and learner engineering decisions must be validated and recorded through domain services.
+
+Pin scenario and milestone versions per learner instance. Serialize conflicting updates with a version check or row lock; apply a controlled event once per defined occurrence. Stakeholder responses are not authority to modify scenario facts, rubric or acceptance criteria. Preserve interactions and decisions with source and actor references. Enforce instance ownership on every read and write.
 
 ### 8.4 Learning environments
 
@@ -749,6 +801,7 @@ Issued credentials must have unique identifiers, controlled verification, correc
 Public or authorized verification must disclose only information permitted by approved privacy rules.
 
 These capabilities will be introduced before their corresponding academic delivery requirements.
+
 ## 9. Assessment execution and academic evidence
 
 ### 9.1 Trusted execution boundary
@@ -776,7 +829,7 @@ Ordinary container isolation alone is insufficient evidence of suitability for h
 
 The provider-independent assessment adapter must support:
 
-```text
+```
 submit_execution
 get_execution_status
 get_execution_result
@@ -791,6 +844,8 @@ GitHub-hosted Actions runners are the first feasibility candidate.
 Provider selection requires actual verification of isolation, credential protection, result integrity, restricted test handling, usage conditions, quotas, cleanup, recovery and cost.
 
 If a provider cannot satisfy these conditions, it must not execute potentially hostile learner submissions.
+
+Before selecting a provider, document the threat model and demonstrate isolation with synthetic adversarial fixtures in a separate nonproduction environment. Verify that learner-controlled workflows, dependencies and processes cannot access runner credentials, production secrets, restricted test sources, trusted result-signing authority or other learners' data. Separate trusted harness and result validation from the hostile process; use bounded egress, filesystem, CPU, memory, time and output. Do not use privileged repository workflow triggers or learner-supplied workflow definitions as trusted checks. A provider must supply a credible execution identity, result provenance and cleanup evidence. If GitHub-hosted runners cannot enforce these boundaries, reject that option; do not weaken FR-VER requirements. Provider feasibility is unverified and blocks trusted execution, not independent platform scaffolding.
 
 ### 9.3 Runtime profiles
 
@@ -813,6 +868,8 @@ A mutable branch, repository URL or screenshot is insufficient proof of verified
 An exact commit reference alone is insufficient when the source may subsequently become inaccessible.
 
 Authorized source snapshots or equivalent preservation mechanisms must support applicable review and appeal requirements.
+
+Before acknowledging an accepted submission, preserve an immutable evidence manifest with authorized exact revision, content digest, accessible durable snapshot or equivalent, and assessment/rubric/verification versions. Uploads may remain pending until integrity and durable availability are confirmed. If evidence capture fails, preserve the draft and show recovery; do not claim acceptance of unavailable evidence. Authorize access to private source, restrict outbound fetches to approved providers, and pin immutable revisions. Preserve source according to approved retention and appeal policy.
 
 ### 9.5 Verification specifications
 
@@ -838,7 +895,7 @@ Tests running within learner-controlled processes must not automatically be trea
 
 The assessment domain coordinates:
 
-Submission acceptance → Evidence preservation → Trusted verification → Result validation → Deterministic scoring → Qualitative evaluation → Authorized academic decision → Competency update → Progression or remediation.
+Submission request and validation → Durable evidence preservation and integrity verification → Atomic submission acceptance and durable verification registration (or outbox intent) → Trusted verification → Result validation → Deterministic scoring → Qualitative evaluation → Authorized academic decision → Consistent competency and progression update or remediation. Failed evidence capture leaves the submission unaccepted and recoverable.
 
 Deterministic services enforce scoring calculations, mandatory criteria and applicable academic rules from the program design.
 
@@ -847,6 +904,8 @@ AI capabilities may provide qualitative evaluation and feedback.
 Required consequential qualitative judgments remain human-controlled.
 
 Evidence must distinguish learner-reported, independently verified, human-reviewed and inconclusive information.
+
+Trusted coordinator accepts results only for the recorded execution identity, specification and evidence digest, using authenticated provenance and a unique result constraint. Duplicate or late results cannot overwrite a final academic decision. Validate criterion outcomes and recompute scores in deterministic code, including mandatory criteria. Record a human decision or a permitted deterministic final decision according to the approved academic authority matrix. Use a coordinated PostgreSQL transaction for the authoritative decision, competency changes, dependent eligibility update or invalidation, audit and outbox by default. If asynchronous processing is justified in an approved task contract, persist a versioned intermediate state and durable work intent atomically; expose pending status and block dependent eligibility until the matching update completes. Retries and concurrent or late results must not create duplicate achievements or contradictory authoritative outcomes. Never turn provider timeout, cancellation or inconclusive evidence into a learner failure.
 
 ### 9.7 Academic evidence chain
 
@@ -877,14 +936,17 @@ Corrections must preserve original decisions and record the reason, responsible 
 Defective assessment specifications must support impact analysis across affected submissions, evaluations, competencies and dependent progression decisions.
 
 Affected outcomes must undergo controlled review or re-verification rather than silent modification.
+
+Corrections append superseding decisions and preserve the original. Flag affected dependent decisions and suppress new outcomes relying on known-invalid evidence pending approved review. Do not silently revoke unrelated achievements. Approve the academic correction and temporary access policy before implementing this flow. Test competing review decisions, late results, failed mandatory criterion, infrastructure retry, appeal and affected progression.
+
 ### 9.9 Academic assistance modes
 
-| Mode | Technical enforcement |
-|---|---|
-| A1 | Authorized open learning assistance |
-| A2 | Restricted hint-based assistance |
-| A3 | Generative assistance disabled for applicable independent activities |
-| A4 | Professional AI use with disclosure, verification and ownership |
+| Mode | Technical enforcement                                                |
+| ---- | -------------------------------------------------------------------- |
+| A1   | Authorized open learning assistance                                  |
+| A2   | Restricted hint-based assistance                                     |
+| A3   | Generative assistance disabled for applicable independent activities |
+| A4   | Professional AI use with disclosure, verification and ownership      |
 
 Restrictions apply across interfaces, AI capabilities, tools, context retrieval and applicable learning resources.
 
@@ -893,6 +955,8 @@ The platform cannot guarantee that learners do not use external AI outside contr
 Independent engineering activities and human defense provide additional evidence of competence.
 
 Existing communication tools may support defense sessions. Proprietary conferencing and continuous surveillance are excluded.
+
+Resolve assistance mode from the active assessment/activity and applicable policy on the server, never from a browser flag. Enforce it on every AI entry point and tool, including session reuse, mentor, support and retrieval. The academic authority must approve how restrictions apply across simultaneously open contexts; do not assume unrestricted assistance in a separate tab is permitted for restricted material. Test direct API calls and cross-context attempts. Do not claim control over external AI use.
 
 ## 10. Authentication, authorization and security
 
@@ -903,18 +967,6 @@ The platform will use an established authentication solution.
 Better Auth remains the preferred evaluation candidate.
 
 The authentication architecture must establish a single authoritative account identity and session lifecycle.
-
-If Better Auth is selected, its integration must define:
-
-- Authentication service ownership.
-- Authentication-related database ownership.
-- Secure browser session establishment.
-- Independent FastAPI identity verification.
-- Session expiry and revocation.
-- Account suspension.
-- Credential recovery.
-- Privileged staff MFA.
-- Controlled identity propagation between runtimes.
 
 FastAPI must not trust arbitrary browser-supplied identity or role headers.
 
@@ -927,6 +979,8 @@ Browser sessions should use secure HttpOnly cookies with appropriate SameSite se
 Argon2id is preferred where passwords are internally managed and supported.
 
 Exact session mechanisms and lifetimes remain conditional on authentication selection.
+
+Authentication selection is a blocking ADR before dependent production-oriented identity implementation; bounded feasibility work is governed by Section 2.3. The ADR must identify one identity/session and authentication database owner, session validation protocol, trust boundary between Next.js and FastAPI, account linking/recovery, cookie scope and attributes, CSRF mechanism, expiry/rotation, revocation and staff MFA. Prefer same-origin routing and opaque session cookies; if another mechanism is selected, prove equivalent controls. FastAPI must independently validate the session or a verifiable, audience-bound short-lived assertion from the trusted identity service and current account/permission state; never trust client headers. Test forged identity, expired/revoked session, suspended account, staff MFA bypass, cross-origin mutation, recovery reuse and role revocation. Approve exact lifetimes and rate limits before implementation. Do not provision a second account or session system.
 
 ### 10.2 Authorization model
 
@@ -949,16 +1003,16 @@ Frontend visibility is not an authorization mechanism.
 
 ### 10.3 Human staff responsibilities
 
-| Role | Principal authority |
-|---|---|
-| Organization owner | Governance, role assignment and authorized organizational decisions |
-| Academic administrator | Academic administration, admission, publication and authorized academic decisions |
-| Content author | Preparation of assigned instructional material |
-| Content reviewer | Technical and educational review |
-| Assessor | Assigned evidence review and delegated academic decisions |
-| Learner support officer | Assigned support and intervention responsibilities |
-| Operations officer | Authorized operational tasks and workflow coordination |
-| Technical administrator | Infrastructure, integrations and technical incident management |
+| Role                    | Principal authority                                                               |
+| ----------------------- | --------------------------------------------------------------------------------- |
+| Organization owner      | Governance, role assignment and authorized organizational decisions               |
+| Academic administrator  | Academic administration, admission, publication and authorized academic decisions |
+| Content author          | Preparation of assigned instructional material                                    |
+| Academic reviewer       | Technical and educational review                                                  |
+| Assessor                | Assigned evidence review and delegated academic decisions                         |
+| Learner support officer | Assigned support and intervention responsibilities                                |
+| Operations officer      | Authorized operational tasks and workflow coordination                            |
+| Technical administrator | Infrastructure, integrations and technical incident management                    |
 
 The founder may hold multiple roles during the pilot.
 
@@ -968,14 +1022,16 @@ The organization owner remains subject to mandatory academic, privacy and securi
 
 Exact operation-level permissions must be registered with their responsible domains before implementation.
 
+The permission register must specify action, role, resource/assignment scope, conditions, human-only status, approval and any distinct-person requirement. Default deny. Owner role does not implicitly inherit every restricted data permission. Worker and AI identities use explicitly scoped operations, not staff credentials. Record permission changes and enforce them on subsequent protected requests.
+
 ### 10.4 AI and system authority
 
-| Level | Authority |
-|---|---|
-| L0 | Read and analyze authorized information |
-| L1 | Recommend actions |
-| L2 | Execute explicitly permitted routine operations under approved policy |
-| L3 | Execute specific operations after valid human approval |
+| Level | Authority                                                             |
+| ----- | --------------------------------------------------------------------- |
+| L0    | Read and analyze authorized information                               |
+| L1    | Recommend actions                                                     |
+| L2    | Execute explicitly permitted routine operations under approved policy |
+| L3    | Execute specific operations after valid human approval                |
 
 Authority applies to individual capabilities and operations.
 
@@ -991,13 +1047,9 @@ System-owned obligations may continue only under separately established system a
 
 Approval records must identify the proposed action, affected resource and version, supporting evidence, applicable policy, authorized reviewer, decision and validity conditions.
 
-Approval is action-specific and cannot become reusable unrestricted authority.
-
-Execution must revalidate current authorization and resource conditions.
-
-Material changes require renewed approval.
-
 Required independent review must not be bypassed because the founder holds multiple roles.
+
+Bind approval to action type, canonical payload hash, resource version, policy version, reviewer and validity conditions. Apply decisions using a locked or conditional current-state update; concurrent decisions cannot both become authoritative. Protected execution rechecks permission, approval validity and version within the mutation transaction. A stale, revoked, consumed or mismatched approval cannot authorize execution; material changes require renewed action-specific approval. Retries return the recorded effect without repeating it. Enforce distinct-person requirements only as specified by approved academic or operational policy.
 
 ### 10.6 Application and infrastructure security
 
@@ -1018,7 +1070,7 @@ Required controls include:
 
 Untrusted Markdown, learner code and uploaded content must not become unrestricted executable application content.
 
-Production data must not become ordinary development fixtures.
+Production data must not become ordinary development fixtures.\
 Authentication and recovery operations must apply appropriate rate limits, account enumeration resistance, secure credential handling and session invalidation.
 
 Sensitive information must be protected during transmission and storage according to its classification.
@@ -1030,6 +1082,9 @@ Consequential administrative operations require appropriate confirmation in addi
 Private artifacts, restricted verification material and security records must remain accessible only through authorized operations.
 
 Dependency vulnerabilities must be evaluated and addressed according to their severity and applicable exposure.
+
+Use shared controlled outbound requests where practical: allowlist destinations, validate resolved IPv4/IPv6 addresses and each redirect, prevent DNS rebinding by connecting only to validated destinations, and deny internal, loopback, link-local, private and cloud metadata destinations for user-influenced fetches; validate size, type and digest of uploads, quarantine unsafe content and never execute it in the app. Apply configurable per-account/IP limits to authentication, recovery and public forms, and per-actor/capability limits to costly operations. Approve thresholds using the pilot workload before exposure. Enforce HTTPS, secure cookies, CSRF for cookie-authenticated mutations, restrictive CORS, safe rendering and parameterized queries. Protect storage with scoped access and short-lived signed URLs only where their revocation window is acceptable; never log secrets or raw restricted submissions. Test direct object access, injection, XSS, SSRF, unsafe uploads, CSRF and abuse limits. Separate runtime, migration and deployment credentials.
+
 ### 10.7 AI security
 
 Untrusted documents, code, tool results and external information must not alter capability authority.
@@ -1063,6 +1118,7 @@ Learning scenarios and assessment fixtures must use synthetic or appropriately a
 Users must receive clear information about applicable data processing, AI usage and external provider disclosures.
 
 Operational and academic data must not be repurposed for unrelated activities without an authorized basis.
+
 ### 11.3 Privacy operations
 
 The platform must support applicable privacy notices, consent records, personal information access, correction, export, retention and eligible deletion.
@@ -1090,7 +1146,7 @@ Deletion workflows must:
 
 Account deactivation and erasure remain separate operations.
 
-Completion must not be claimed when required cleanup remains unverified.
+Approve a data-category retention and processing matrix before production collection, including provider disclosures, backups, preservation basis and review authority. Track deletion as a durable request with itemized cleanup status and external reconciliation. Fail closed if eligibility or preservation is unresolved. Retain only justified records, restrict access and record the reason. Backup restoration must reapply recorded erasures or equivalent approved controls before restored records become accessible. Do not claim complete erasure while required cleanup is unverified. Use approved policy for audit minimization; deletion records must not recreate erased sensitive content.
 
 ### 11.5 External processing
 
@@ -1103,7 +1159,6 @@ Credentials must never enter AI context.
 Provider fallback must preserve disclosure restrictions.
 
 Technical implementation alone does not establish legal compliance.
-
 
 ## 12. External integrations and notifications
 
@@ -1123,7 +1178,7 @@ Accepted events must be processed through authorized domain operations.
 
 External payment or verification events must not independently grant academic or enrollment outcomes.
 
-Unknown external outcomes require reconciliation before consequential operations are repeated.
+Verify signatures against the raw request body using the provider contract before parsing; enforce replay controls where supported and durable unique provider/account/event identity. Acknowledge only after durable acceptance; duplicate delivery returns safe acknowledgement without another effect. Process out-of-order events against authoritative provider state and valid domain transitions. Persist provider correlation references and reconcile timeouts. Invalid or conflicting messages cannot grant authority. Apply bounded body size and request rates without dropping valid events silently.
 
 ### 12.3 Artifact management
 
@@ -1137,21 +1192,22 @@ Short-lived access mechanisms should be used where appropriate.
 
 Untrusted uploads do not automatically become approved knowledge or trusted academic evidence.
 
+Use staged uploads with private object keys, size/type limits and content digests. Finalize a domain reference only after durable object verification; reconcile incomplete uploads and orphaned objects with bounded cleanup. Never delete objects referenced by accepted evidence or subject to preservation. Require current resource authorization before issuing short-lived access. Test upload interruption, duplicate finalization, missing object, unauthorized retrieval and cleanup.
+
 ### 12.4 Notifications
 
 The initial notification channels are in-app notifications and transactional email.
 
 Notifications must resolve recipients according to the originating domain event, applicable responsibilities, preferences and mandatory communication rules.
 
-Notification identity and delivery state must remain separate.
-
-Duplicate protection should use the applicable event, recipient and channel identity.
-
 Email failures must not invalidate completed domain operations.
 
 Sensitive information in external notification content must be minimized.
 
 SMS, WhatsApp and push notifications are deferred unless subsequently required.
+
+Approve a notification event matrix (event, recipient scope, purpose, channel, essential/optional classification, condition and template version). Store one notification per event occurrence, recipient, purpose and channel; delivery attempts are separate. Recheck preferences, current recipient eligibility and reminder conditions before dispatch. Email timeouts with unknown delivery use provider idempotency or reconciliation where available; otherwise do not promise exactly-once external delivery and escalate uncertain consequential messages. In-app notification remains available independently. Use bounded retries, visible failures and authorized manual recovery.
+
 ### 12.5 Financial processing
 
 The finance domain must independently represent financial agreements, obligations, provider transactions, payment allocations, refunds, disputes and reconciliation outcomes.
@@ -1166,41 +1222,43 @@ Unknown transaction outcomes must remain pending reconciliation.
 
 Refunds, disputes and financial exceptions require applicable human authorization.
 
-Financial processing will be implemented before commercial enrollment. Free pilot enrollment must not depend on an active payment integration.
+Commercial only. Record payment intent with unique internal reference, expected amount, currency, agreement and applicable obligation. Verify provider transaction authenticity and authoritative status, reference, merchant account, amount and currency. A redirect is not settlement. Lock the relevant obligation/agreement and record a unique provider transaction plus immutable allocation or reversal entries in one transaction with audit/outbox. Prevent over-allocation and negative balances according to the approved allocation policy; unmatched or excess funds remain unapplied pending reconciliation. Handle duplicate and out-of-order callbacks, concurrent payments, partial settlement, refunds, disputes and chargebacks without overwriting the ledger. Reconcile unknown payment or refund outcomes before retry, using stable provider idempotency keys where supported. Recompute financial restrictions separately and never clear unrelated access restrictions. Approve all financial policies, provider contract, exact schema and API before commercial implementation. Test wrong currency/amount/reference, duplicate callbacks, concurrent allocation, timeout, delayed success, refund/chargeback and activation exactly once. No payment adapter or paid obligation is needed for free pilot activation.
 
 ## 13. Reliability, recovery and observability
 
 ### 13.1 Service objectives
 
-| Metric | Pilot target |
-|---|---|
-| Concurrent active learners | 10 |
-| Monthly core availability | At least 99% |
-| Routine API latency | p95 ≤ 1 second |
-| Essential page loading | ≤ 3 seconds under defined baseline conditions |
-| Asynchronous acknowledgement | ≤ 2 seconds |
-| Recovery time objective | ≤ 24 hours |
-| Recovery point objective | ≤ 24 hours |
-| Backup frequency | At least daily |
-| Critical integrity violations during testing | Zero observed |
-| Unauthorized consequential actions during release testing | Zero observed |
-| Unresolved critical incidents at release | Zero |
+| Metric                                                    | Pilot target                                  |
+| --------------------------------------------------------- | --------------------------------------------- |
+| Concurrent active learners                                | 10                                            |
+| Monthly core availability                                 | At least 99%                                  |
+| Routine API latency                                       | p95 ≤ 1 second                                |
+| Essential page loading                                    | ≤ 3 seconds under defined baseline conditions |
+| Asynchronous acknowledgement                              | ≤ 2 seconds                                   |
+| Recovery time objective                                   | ≤ 24 hours                                    |
+| Recovery point objective                                  | ≤ 24 hours                                    |
+| Backup frequency                                          | At least daily                                |
+| Critical integrity violations during testing              | Zero observed                                 |
+| Unauthorized consequential actions during release testing | Zero observed                                 |
+| Unresolved critical incidents at release                  | Zero                                          |
 
 These are acceptance targets, not measured production guarantees.
 
+Approve a reproducible performance profile before verification: ten concurrent active learners performing representative read, draft, submission and status journeys; explicit dataset size, device/browser, network latency/bandwidth, page list, cache conditions, test duration, error handling and percentile calculation. Measure routine API end-to-end latency separately from asynchronous provider completion. Measure essential page loading using an agreed user-visible readiness metric. Availability uses independent probes of essential core journeys over the measured monthly interval; record exclusions and downtime explicitly, not as provider-wide uptime. The approved targets remain unchanged. A short load test does not prove monthly availability.
+
 ### 13.2 Recovery policy
 
-| Failure | Recovery |
-|---|---|
-| Transient | Bounded retry with appropriate backoff and jitter |
-| Rate limited | Delay or approved alternative |
-| Invalid structured output | Limited correction or rejection |
-| Permanent configuration error | Suspend and escalate |
-| Authorization failure | Deny protected execution |
-| Unknown external outcome | Reconcile before repetition |
-| Dependency outage | Preserve accepted work and defer |
-| Integrity failure | Fail closed and investigate |
-| Budget exhausted | Restrict or defer according to priority |
+| Failure                       | Recovery                                          |
+| ----------------------------- | ------------------------------------------------- |
+| Transient                     | Bounded retry with appropriate backoff and jitter |
+| Rate limited                  | Delay or approved alternative                     |
+| Invalid structured output     | Limited correction or rejection                   |
+| Permanent configuration error | Suspend and escalate                              |
+| Authorization failure         | Deny protected execution                          |
+| Unknown external outcome      | Reconcile before repetition                       |
+| Dependency outage             | Preserve accepted work and defer                  |
+| Integrity failure             | Fail closed and investigate                       |
+| Budget exhausted              | Restrict or defer according to priority           |
 
 Recovery must preserve completed work and avoid restarting entire workflows unnecessarily.
 
@@ -1230,9 +1288,7 @@ Database records, essential artifacts, applicable academic versions and deployme
 
 Restoration must validate data consistency, academic invariants, external operation reconciliation and essential user journeys.
 
-Backup restoration must be demonstrated before the pilot and following material recovery architecture changes.
-
-The disaster recovery RPO does not authorize ordinary application operations to lose accepted work.
+Back up authoritative database, evidence artifacts/manifests and required academic versions on a coordinated schedule. Record backup timestamps, integrity and access controls; restore to an isolated environment, verify references/digests and replay/reconcile recorded external intents without repeating effects. Apply deletion/preservation controls before reopening access. Measure recovery time and recoverable data point against the 24-hour targets. Demonstrate restore before pilot and after material changes; ordinary acknowledged writes must survive application/worker crashes independently of disaster backups.
 
 ### 13.5 Observability
 
@@ -1275,6 +1331,7 @@ Incidents require severity classification, containment, investigation, remediati
 Alerts must be actionable, prioritized and deduplicated.
 
 Critical monitoring should have an independent delivery mechanism where practical.
+
 ### 13.8 Academic and operational reporting
 
 Operational reporting must derive from authoritative domain records rather than independently maintained reporting copies.
@@ -1290,6 +1347,7 @@ Authorized operational workspaces must expose pending responsibilities, assigned
 Initial reporting should use controlled PostgreSQL queries and task-oriented administrative interfaces.
 
 A separate analytics warehouse is not required.
+
 ## 14. AI evaluation and resource management
 
 ### 14.1 Capability evaluation
@@ -1316,18 +1374,20 @@ Development and held-out release cases should be separated where practical.
 
 AI evaluators may assist but cannot independently authorize consequential capability activation.
 
+Approve representative reference and held-out release sets, expected outcomes, reviewers and denominators before activation. Report confusion counts including critical false passes, weighted error and sample size; do not infer population reliability from a small set. For each non-assessment capability, approve measurable acceptance and safety cases before release. Reject or restrict configuration failing applicable criteria; record actual model/configuration and human evaluation evidence.
+
 ### 14.3 Assessment calibration
 
 The academic thresholds established in the program design remain binding:
 
-| Metric | Release threshold |
-|---|---|
-| AI-human pass/fail agreement | ≥ 90% |
-| Mean absolute weighted-score error | ≤ 10 percentage points |
-| Missed critical failures | Zero in the release dataset |
-| Deterministic reference cases | All expected outcomes satisfied |
+| Metric                             | Release threshold               |
+| ---------------------------------- | ------------------------------- |
+| AI-human pass/fail agreement       | ≥ 90%                           |
+| Mean absolute weighted-score error | ≤ 10 percentage points          |
+| Missed critical failures           | Zero in the release dataset     |
+| Deterministic reference cases      | All expected outcomes satisfied |
 
-Failure requires advisory or appropriately supervised operation.
+Restrict or suspend configurations that fail calibration. Advisory or supervised alternatives must remain within approved authority and independently satisfy applicable academic and release criteria; fallback alone does not satisfy PIL-15.
 
 Meeting these thresholds does not establish reliability outside the evaluated cases.
 
@@ -1357,28 +1417,26 @@ Usage records must identify the responsible capability or operation, applicable 
 
 Free-tier consumption must also be measured.
 
-Concurrent metered operations require atomic reservations or equivalent enforceable allocation controls.
-
-Unknown consumption must be reconciled before associated reservations are released where applicable.
+Apply the reservation and reconciliation mechanism in Section 14.8.
 
 ### 14.7 Resource priorities
 
-| Priority | Responsibility |
-|---|---|
-| P1 | Essential educational services and critical learner support |
-| P2 | Supporting educational and operational activities |
-| P3 | Deferrable marketing, supplementary content and nonessential analysis |
+| Priority | Responsibility                                                        |
+| -------- | --------------------------------------------------------------------- |
+| P1       | Essential educational services and critical learner support           |
+| P2       | Supporting educational and operational activities                     |
+| P3       | Deferrable marketing, supplementary content and nonessential analysis |
 
 Priority does not authorize exceeding the approved budget.
 
 ### 14.8 Budget enforcement
 
-| Utilization | Response |
-|---|---|
-| 70% | Notify founder and review projected consumption |
-| 85% | Restrict or defer nonessential P3 execution |
-| 95% | Preserve remaining resources for essential P1 responsibilities |
-| 100% | Block additional paid consumption |
+| Utilization | Response                                                       |
+| ----------- | -------------------------------------------------------------- |
+| 70%         | Notify founder and review projected consumption                |
+| 85%         | Restrict or defer nonessential P3 execution                    |
+| 95%         | Preserve remaining resources for essential P1 responsibilities |
+| 100%        | Block additional paid consumption                              |
 
 Utilization includes incurred expenses, outstanding reservations and committed recurring costs.
 
@@ -1388,6 +1446,8 @@ Application-level estimates cannot guarantee an absolute external billing ceilin
 
 The platform must not automatically purchase credits, upgrade subscriptions or increase spending limits.
 
+Use a transactional budget period record in approved accounting currency and an atomic reservation per metered operation. Under row lock or equivalent conditional update, check committed recurring cost + incurred usage + outstanding conservative reservations + new reservation against approved applicable limits. Provider-reported usage settles the reservation; unknown usage remains reserved or conservatively accounted for pending reconciliation. A period rollover cannot erase unresolved liability. Apply priority thresholds without bypassing the hard internal admission limit. Track free-tier quotas and renewal dates; verify provider-side caps and pricing before adoption. If worst-case exposure cannot be acceptably bounded, disable the paid path or obtain explicit owner approval for a revised operating plan, not an automatic budget increase. Test simultaneous reservations, timeouts, duplicate settlement, rollover and budget exhaustion while non-AI operations remain functional.
+
 ### 14.9 Efficiency
 
 The platform should prefer deterministic processing, scoped context, bounded execution, approved result reuse, duplicate protection and the least expensive evaluated model suitable for each capability.
@@ -1396,25 +1456,25 @@ Provider fallback requires equivalent applicable quality, security, privacy and 
 
 Cost optimization must not weaken academic integrity.
 
-Founder workload, review time, support demand, assessment turnaround and cost per active learner must be measured during the pilot.
+Use existing authoritative domain records and operational metrics for the PRD Section 10.7 pilot evaluation. Before launch approve baseline/post-pilot independent competency comparisons, cohort and denominator definitions, measurement windows, missing-data handling and owner decision criteria. Capture workload, review time, support demand, assessment turnaround, content production capacity, incidents, unresolved defects, actual expenditure and cost per active learner; distinguish verified outcomes from estimates and feedback. Record willingness to pay without treating it as purchasing evidence. Use controlled queries and an owner-reviewed evaluation package after actual four-week delivery; no separate analytics platform.
 
 ## 15. Testing and quality assurance
 
 ### 15.1 Testing stack
 
-| Verification area | Tool or approach |
-|---|---|
-| Backend | Pytest, HTTPX |
-| Database | Actual PostgreSQL integration tests |
-| Python quality | Ruff, Pyright |
-| Frontend | Vitest, React Testing Library |
-| Browser journeys | Playwright |
-| TypeScript quality | TypeScript compiler, ESLint |
-| Accessibility | axe-core and manual verification |
-| Performance | k6 or equivalent |
-| Security | Targeted scanners and adversarial tests |
-| AI evaluation | Pytest and versioned datasets |
-| Academic quality | Automated content verification and human review |
+| Verification area  | Tool or approach                                |
+| ------------------ | ----------------------------------------------- |
+| Backend            | Pytest, HTTPX                                   |
+| Database           | Actual PostgreSQL integration tests             |
+| Python quality     | Ruff, Pyright                                   |
+| Frontend           | Vitest, React Testing Library                   |
+| Browser journeys   | Playwright                                      |
+| TypeScript quality | TypeScript compiler, ESLint                     |
+| Accessibility      | axe-core and manual verification                |
+| Performance        | k6 or equivalent                                |
+| Security           | Targeted scanners and adversarial tests         |
+| AI evaluation      | Pytest and versioned datasets                   |
+| Academic quality   | Automated content verification and human review |
 
 ### 15.2 Verification coverage
 
@@ -1427,6 +1487,8 @@ Mocks may isolate external dependencies but must not replace actual verification
 Synthetic data remains the default.
 
 Universal coverage percentages are not a substitute for meaningful assertions.
+
+Maintain a requirement-level verification register. Each identifier must map to a concrete mechanism, planned assertion, test layer, release and implementation/verification status. For unnumbered governing rules, use section anchors. Exercise real PostgreSQL constraints with two independent concurrent connections; inject process interruption at transaction and external-call boundaries. Security tests cover every protected command and read scope. Provider acceptance requires real nonproduction tests, not mocks alone. Document test evidence, exact configuration/revision and observed outcome; planned tests are not passed tests. Under PRD Sections 11 and 12.2, approve preliminary mechanisms, task mappings, release classifications, planned assertions and individual P+ slices before plan approval. Complete detailed contracts and verification cases before dependent task approval; record actual implementation and verification evidence before acceptance. Section 17.2 governs task readiness.
 
 ### 15.3 Academic quality assurance
 
@@ -1452,12 +1514,12 @@ Baseline network, workload and measurement conditions must be documented.
 
 ### 16.1 Environments
 
-| Environment | Responsibility |
-|---|---|
-| Development | Local implementation and debugging |
-| Testing | Isolated automated verification |
-| Staging | Deployed integration and release verification |
-| Production | Authorized educational and operational delivery |
+| Environment | Responsibility                                  |
+| ----------- | ----------------------------------------------- |
+| Development | Local implementation and debugging              |
+| Testing     | Isolated automated verification                 |
+| Staging     | Deployed integration and release verification   |
+| Production  | Authorized educational and operational delivery |
 
 Environments require appropriately separated credentials, databases, storage and integration configuration.
 
@@ -1479,11 +1541,13 @@ Configuration must fail closed when required settings are missing or unsafe.
 
 Production requires a Next.js runtime, FastAPI runtime, persistent worker, PostgreSQL, private artifact storage, independent assessment execution, approved integrations, HTTPS, monitoring and recoverable backups.
 
-Managed services and a small VPS remain viable alternatives.
+Use the approved free-first strategy: evaluate Oracle Always Free as the initial hosting candidate, then the approved alternative path if unavailable; paid infrastructure requires explicit owner approval. Managed services and a small VPS remain conditional alternatives.
 
 Infrastructure selection must verify persistent execution, compatibility, security, privacy, recovery, usage conditions, maintenance workload and projected expenses.
 
 No provider purchase or subscription is authorized by this document.
+
+Before introducing persistent hosted data, establish basic monitoring, off-server backups and documented recovery procedures; demonstrate comprehensive restoration before pilot release under Section 13.4. Before dependent deployment, approve a concrete topology and itemized monthly cost/quotas covering persistent worker, frontend/backend, database, private storage, isolated verification, AI, email, backups and monitoring. Verify that worker and scheduler continue without browser traffic, services do not silently suspend required processing, staging isolation is adequate, and actual provider terms permit use. Prefer the simplest topology satisfying availability, recovery and isolation. A small VPS may host app processes if resource and security tests pass; never execute hostile learner code there. Do not purchase infrastructure based on estimates alone. If no safe topology meets $10, escalate the budget/scope decision instead of weakening requirements.
 
 ### 16.4 Packaging
 
@@ -1550,15 +1614,15 @@ Controlled test accounts and non-destructive operations must be used.
 
 Rollback must consider application and schema compatibility, persisted workflow state and external effects.
 
-Database restoration is not an ordinary application rollback mechanism.
-
 Application deployment, curriculum publication and AI capability activation remain independently controlled release operations.
+
+Before release, test compatible migration forward and application rollback against persisted workflow/evidence versions. Drain or stop incompatible workers, retain prior task definition handlers while active instances need them, and reconcile uncertain external effects before restarting. Record deployed revision, migration revision, configuration and smoke evidence. Do not restore a database over newer acknowledged work as an ordinary rollback.
 
 ## 17. Repository architecture and release verification
 
 ### 17.1 Repository organization
 
-```text
+```
 program-platform/
 ├── AGENTS.md
 ├── README.md
@@ -1616,6 +1680,8 @@ Coding agents must not introduce material assumptions, expand approved scope or 
 
 Implementation reports must identify actual changes, verification results, blockers and assumptions, or explicitly state None.
 
+After planning approval under Section 15.2, require an approved contract before any dependent task with requirement IDs, bounded scope, schema/API/state/permission decisions, transaction and failure rules, test assertions and unresolved dependencies. The coding agent stops on missing material decisions and reports Assumptions (None or explicit approved assumptions). It must not turn illustrative endpoints, entities or conditional candidates into undocumented decisions. Nondependent foundation and feasibility tasks can proceed only under their own approved contracts.
+
 ### 17.3 Operational documentation
 
 Runbooks must document verified procedures for deployment, migration, restoration, workflow recovery, assessment failures, capability suspension, budget exhaustion, security incidents and curriculum corrections.
@@ -1642,7 +1708,7 @@ Technical release approval requires recorded evidence of:
 - Resolution of critical security and academic integrity defects.
 - Explicit founder release approval.
 
-The initial free pilot supports the approved 5–10 learners and four weeks of validated content.
+The initial free pilot supports 5–10 learners and four weeks of validated content; individual P+ slices require approval before plan approval under Section 15.2. Actual pilot evaluation under Section 14.9 and owner commercial go/no-go approval precede paid release.
 
 Commercial and progressive releases must satisfy their corresponding governing requirements before functionality is made available.
 
@@ -1650,42 +1716,49 @@ Commercial and progressive releases must satisfy their corresponding governing r
 
 ### 18.1 Decision register
 
-| Decision | Required resolution point |
-|---|---|
-| Runtime and dependency versions | Project initialization |
-| Authentication solution and session contract | Before identity implementation |
-| PostgreSQL task library | Before persistent workflow implementation |
-| Physical schemas and API contracts | Before corresponding domain implementation |
-| Operation-level permissions | Before corresponding protected operations |
-| Assessment execution provider | Before trusted assessment implementation |
-| Runtime profiles and verification specifications | Before applicable assessments |
-| AI models and capability configuration | Before corresponding capability activation |
-| Evaluation datasets and capability thresholds | Before corresponding release |
-| Embedding and retrieval configuration | Before semantic-dependent capability release |
-| Storage and email providers | Before corresponding integration |
-| Payment provider | Before commercial payment implementation |
-| Production hosting topology | Before dependent deployment |
-| Monitoring and backup mechanisms | Before pilot release |
-| Retention periods and legal bases | Before applicable production processing |
-| Retry, timeout and concurrency settings | Before corresponding operation activation |
-| Exact requirement traceability | Before implementation planning is finalized |
-| Actual provider pricing and operating feasibility | Before paid commitments and pilot release |
-| Inactivity and intervention thresholds | Before corresponding automated intervention activation |
-| Repeated-failure escalation and intervention frequency | Before corresponding automated intervention activation |
-| Support response commitments | Before pilot |
-| Performance measurement conditions | Before performance verification |
-| Tuition, currencies and installment schedules | Before paid enrollment |
-| Refund, grace-period and financial restriction policies | Before paid enrollment |
-| Commercial availability, recovery and support commitments | Before commercial release |
-| Credential name, issuer and verification privacy | Before certification |
-| Financial conditions for credential issuance | Before certification |
-| Post-graduation access and support | Before graduation |
+| Decision                                                  | Required resolution point                              |
+| --------------------------------------------------------- | ------------------------------------------------------ |
+| Runtime and dependency versions                           | Project initialization                                 |
+| Authentication solution and session contract              | Before dependent identity implementation                         |
+| PostgreSQL task library                                   | Before persistent workflow implementation              |
+| Physical schemas and API contracts                        | Before corresponding domain implementation             |
+| Operation-level permissions                               | Before corresponding protected operations              |
+| Assessment execution provider                             | Before trusted assessment implementation               |
+| Runtime profiles and verification specifications          | Before applicable assessments                          |
+| AI models and capability configuration                    | Before corresponding capability activation             |
+| Evaluation datasets and capability thresholds             | Before corresponding release                           |
+| Embedding and retrieval configuration                     | Before semantic-dependent capability release           |
+| Storage and email providers                               | Before dependent integration                       |
+| Payment provider                                          | Before commercial payment implementation               |
+| Production hosting topology                               | Before dependent deployment                            |
+| Monitoring and backup mechanisms                          | Before persistent hosted data; comprehensive restore before pilot |
+| Retention periods and legal bases                         | Before applicable production processing                |
+| Retry, timeout and concurrency settings                   | Before corresponding operation activation              |
+| Preliminary requirement traceability                            | Before implementation plan approval            |
+| Actual provider pricing and operating feasibility         | Before paid commitments and pilot release              |
+| Inactivity and intervention thresholds                    | Before corresponding automated intervention activation |
+| Repeated-failure escalation and intervention frequency    | Before corresponding automated intervention activation |
+| Support response commitments                              | Before pilot                                           |
+| Performance measurement conditions                        | Before performance verification                        |
+| Tuition, currencies and installment schedules             | Before dependent commercial implementation or paid enrollment, whichever is earlier                                 |
+| Refund, grace-period and financial restriction policies   | Before dependent commercial implementation or paid enrollment, whichever is earlier                                 |
+| Commercial availability, recovery and support commitments | Before commercial release                              |
+| Credential name, issuer and verification privacy          | Before certification                                   |
+| Financial conditions for credential issuance              | Before certification                                   |
+| Post-graduation access and support                        | Before graduation                                      |
+| Pilot slices and governing academic policy extracts | Before plan approval |
+| Enrollment identity and restriction matrix | Before enrollment implementation |
+| Assessment attempt, decision, correction and assistance-context policies | Before dependent assessment implementation |
+| Reviewer independence and approval matrix | Before protected review/publication implementation |
+| Notification event and recipient matrix | Before notification implementation |
+| Operation contracts and provider acceptance tests | Before dependent implementation; bounded feasibility may precede selection |
+| Pilot evaluation methods | Before pilot launch |
+| Payment allocation and reversal rules | Before commercial payment implementation |
+| Detailed task contracts and verification assertions | Before dependent task approval |
+| Actual implementation and verification evidence | Before task acceptance |
 
-The responsible authorities and governing business decisions remain defined in PRD Section 11.
+PRD Section 11 governs business and academic decisions and responsible authorities. Each technical decision record identifies authority, source, affected tasks and approval evidence. Block dependent implementation or activation until the applicable gate is satisfied; bounded feasibility follows Section 2.3. Decision approval is not implementation verification.
 
-Implementation tasks must identify applicable unresolved decisions and prevent dependent implementation or activation until the required decisions are approved.
-
-Resolution of a technical dependency does not establish successful verification of the resulting implementation.
 ### 18.2 Change control
 
 Material changes to architecture, technology selection, domain ownership, security, academic integrity or operational authority require documented review and approval.
@@ -1696,14 +1769,4 @@ Implementation findings may justify revisions, but deviations must be explicit.
 
 ### 18.3 Assumptions and limitations
 
-No additional business or academic policies have been assumed.
-
-Conceptual entities, illustrative interfaces and repository organization establish architectural direction rather than completed physical implementation.
-
-Candidate technologies remain conditional until their acceptance requirements are demonstrated.
-
-No infrastructure provisioning, software implementation, provider isolation verification, AI evaluation, performance verification or actual operating cost validation has been completed through this design.
-
-The feasibility of operating the complete pilot within the approved $10 additional monthly budget remains unverified.
-
-Exact requirement-level traceability remains outstanding and must be completed before the implementation plan is finalized.
+Conceptual entities, illustrative interfaces and repository organization establish direction, not completed physical implementation. Candidate technologies remain conditional under Section 2.3. Provider isolation, infrastructure feasibility, AI evaluation, performance, recovery and actual operating costs remain unverified; feasibility within the $10 additional monthly budget is not established. Preliminary requirement-level coverage and P+ slice approvals remain outstanding under Section 15.2. Governing academic and business policies must be checked before dependent decisions are approved.

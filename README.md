@@ -79,16 +79,16 @@ implementation decision gates.
 
 ## Project Documentation
 
-| Document | Purpose |
-|---|---|
-| [Discovery and Feasibility](docs/discovery-and-feasibility.md) | Business direction and constraints |
-| [Program Design](docs/program-design.md) | Academic structure and standards |
-| [Product Requirements](docs/prd.md) | Functional and nonfunctional requirements |
-| [Technical Design](docs/technical-design.md) | Architecture and technical decisions |
-| [Implementation Plan](docs/implementation-plan.md) | Tasks, dependencies and acceptance criteria |
-| [Requirements Traceability](docs/requirements-traceability.md) | Requirement coverage and verification evidence |
-| [Agent Instructions](AGENTS.md) | Repository-specific development rules |
-| [Development Skill](skills/software-implementation/SKILL.md) | Reusable implementation workflow |
+| Document | Version | Purpose |
+|---|---|---|
+| [Discovery and Feasibility](docs/discovery-and-feasibility.md) | 1.1 | Business direction and constraints |
+| [Program Design](docs/program-design.md) | 1.1 | Academic structure and standards |
+| [Product Requirements](docs/prd.md) | 1.3 | Functional and nonfunctional requirements |
+| [Technical Design](docs/technical-design.md) | 1.3 | Architecture and technical decisions |
+| [Implementation Plan](docs/implementation-plan.md) | 1.1 | Tasks, dependencies and acceptance criteria |
+| [Requirements Traceability](docs/requirements-traceability.md) | 0.4 | Requirement mappings and verification evidence |
+| [Agent Instructions](AGENTS.md) | - | Repository-specific development rules |
+| [Development Skill](skills/software-implementation/SKILL.md) | - | Reusable implementation workflow |
 
 ## Repository Structure
 
@@ -147,14 +147,21 @@ the governing project documents.
 
 Pre-implementation.
 
-Discovery, program design, product requirements, technical design
-and implementation planning have been completed and approved.
+Discovery, program design, product requirements, technical design,
+implementation planning and the revised requirements traceability
+register have received owner approval.
 
-Requirement-level architectural coverage and task mappings remain
-subject to incremental verification.
+Preliminary baseline reconciliation is complete, and the owner has
+approved all 39 P+ pilot boundaries. M0-T01 is ready for its own
+task authorization.
 
-Implementation begins with M0, covering repository initialization,
-application scaffolding, database configuration, containerization,
-CI/CD and initial staging deployment.
+Detailed technical contracts and verification cases are resolved
+before their dependent implementation tasks.
+
+The documentation repository has been initialized.
+
+Application implementation begins with M0, covering application
+scaffolding, database configuration, containerization, CI/CD and
+initial staging deployment.
 
 No production release or learner enrollment has been authorized.

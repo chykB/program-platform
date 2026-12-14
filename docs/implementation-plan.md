@@ -1,7 +1,7 @@
 # Implementation Plan
 
-**Version:** 1.0
-**Status:** Pending approval
+**Version:** 1.1\
+**Status:** Approved
 
 ## 1. Purpose
 
@@ -12,73 +12,31 @@ Implementation combines software engineering, curriculum production, academic as
 ## 2. Governing Documents
 
 | Document | Version | Responsibility |
-|---|---|---|
+| --- | --- | --- |
 | Discovery and Feasibility | 1.1 | Business direction, constraints and feasibility |
 | Program Design | 1.1 | Academic structure and educational standards |
-| Product Requirements Document | 1.2 | Functional and nonfunctional requirements |
-| Technical Design | 1.2 | Architecture and technical decisions |
-| Requirements Traceability Register | 0.3 | Requirement mappings and verification tracking |
+| Product Requirements Document | 1.3 (approved) | Functional and nonfunctional requirements |
+| Technical Design | 1.3 (approved) | Architecture and technical decisions |
+| Requirements Traceability Register | 0.4 (owner approved) | Requirement mappings, pilot slices and verification tracking |
 
 This implementation plan defines delivery scope, sequencing, dependencies and acceptance conditions.
 
-Approved requirements and architectural decisions remain authoritative. Material conflicts must be resolved before dependent implementation begins.
+PRD and Technical Design v1.3 are the approved baseline. The governing academic inputs and reconciled register are recorded in Section 12. Material conflicts block dependent work.
 
 ## 3. Implementation Strategy
 
-Development follows an incremental, milestone-based delivery approach.
-
-For each implementation task:
-
-1. Review the applicable requirements and technical design.
-2. Verify requirement mappings and dependencies.
-3. Confirm scope and acceptance criteria.
-4. Inspect the existing implementation.
-5. Implement the approved changes.
-6. Perform applicable local verification.
-7. Review changes and update necessary documentation.
-8. Commit verified changes.
-9. Update implementation and traceability records.
-
-For each milestone:
-
-1. Confirm completion of required implementation tasks.
-2. Execute applicable integration and regression checks.
-3. Confirm successful CI execution.
-4. Deploy to staging.
-5. Verify deployed functionality.
-6. Resolve blocking defects.
-7. Obtain milestone closure approval.
-
-Initial deployment and CI/CD must be established during M0 immediately after application scaffolding.
-
-Staging deployment does not constitute public launch, academic publication, AI capability activation or authorization to enroll real learners.
-
-Curriculum production, assessment development and AI workforce implementation progress alongside engineering development.
+Deliver incrementally using AGENTS.md and the reusable development SKILL.md. Engineering, curriculum, assessment and AI capability work proceed together under Section 10.1. Apply task and milestone acceptance in Section 16. Establish staging and CI/CD in M0; local work may proceed while hosting is blocked, but M0 cannot close without staging evidence. Release authorization is governed by Section 20.
 
 ## 4. Technology and Infrastructure
 
-The approved technology stack is governed by the Technical Design.
-
-The implementation uses:
-
-- Next.js, TypeScript, Tailwind CSS, shadcn/ui and TanStack Query.
-- Python, FastAPI, Pydantic, SQLAlchemy, PostgreSQL and Alembic.
-- REST APIs and OpenAPI contracts.
-- uv and pnpm for dependency management.
-- Direct AI provider SDKs, selective LangGraph, justified pgvector usage and selective MCP integration.
-- PostgreSQL-backed persistent task processing.
-- Docker, Docker Compose, Git, GitHub and GitHub Actions.
-
-Authentication and persistent task processing libraries remain subject to their applicable selection gates.
-
-Dependency versions must be selected, verified and locked during implementation.
+Use the approved stack in TD Sections 2.2–2.3. Lock verified dependency versions. Authentication and task library selection remain gated; LangGraph, pgvector and MCP remain optional and require demonstrated need and approval.
 
 ### 4.1 Hosting Strategy
 
 Adopt a free-first infrastructure strategy.
 
 | Component | Preferred candidate |
-|---|---|
+| --- | --- |
 | Application hosting | Oracle Cloud Always Free ARM VM |
 | Operating system | Ubuntu |
 | Frontend and backend | Docker Compose services |
@@ -90,7 +48,7 @@ Adopt a free-first infrastructure strategy.
 | AI inference | Approved OpenAI, Gemini and Groq configurations |
 | Monitoring | Suitable free-tier monitoring |
 
-Oracle Cloud provisioning remains conditional on account eligibility, available capacity, applicable terms and technical suitability.
+Oracle Cloud is a proposed hosting preference, not an approved or verified deployment selection. Provisioning remains conditional on account eligibility, available capacity, applicable terms, ARM compatibility, persistent worker support, database and backup feasibility, security, capacity and projected total cost. A provider feasibility task may evaluate candidates before a selection is approved; do not provision production or incur charges without the applicable authorization.
 
 Only sustainable Always Free resources may be used for the initial hosting strategy. Temporary trial credits must not be treated as recurring infrastructure.
 
@@ -113,7 +71,7 @@ Cost projections must include applicable compute, database, worker, AI inference
 
 Provider pricing, quotas, privacy conditions, commercial terms and technical suitability must be verified before adoption.
 
-Free-tier availability is not assumed to establish operational suitability.
+Verify sustainable quotas and total costs; apply TD Sections 14.5–14.8 for reservations, reconciliation and spending controls. No automatic paid consumption.
 
 ## 5. Implementation Milestones
 
@@ -122,15 +80,15 @@ Free-tier availability is not assumed to establish operational suitability.
 **Objective:** Establish a reproducible development environment and working staging deployment.
 
 | Task | Implementation scope | Acceptance criteria |
-|---|---|---|
+| --- | --- | --- |
 | M0-T01 | Initialize monorepo and development tooling | Repository structure established; applicable dependencies locked; development setup documented. |
 | M0-T02 | Scaffold Next.js frontend | Application starts, builds and passes initial automated tests. |
 | M0-T03 | Scaffold FastAPI backend | API starts; configuration validation, health endpoints and initial tests work. |
 | M0-T04 | Configure PostgreSQL and Alembic | Database connectivity, isolated test database and migration execution verified. |
 | M0-T05 | Configure Docker and Compose | Application services run through reproducible container configuration; runtime secrets remain external to images. |
-| M0-T06 | Provision and secure hosting infrastructure | Hosting eligibility, resource limits and billing reviewed; SSH, firewall, private database access and server security established. |
+| M0-T06 | Evaluate, approve, provision and secure hosting infrastructure | Record an approved topology decision before provisioning: eligibility, terms, ARM/runtime compatibility, persistent execution, capacity, network/storage, backups and itemized recurring costs; verify SSH, firewall, private database access and server security after provisioning. |
 | M0-T07 | Configure continuous integration | Applicable linting, type checking, tests, builds and initial security checks pass automatically. |
-| M0-T08 | Configure continuous deployment and deploy staging | Controlled deployment succeeds; HTTPS, restricted staging access, migrations, health checks, basic monitoring, backups and rollback procedures verified. |
+| M0-T08 | Configure continuous deployment and deploy staging | Controlled deployment succeeds; HTTPS, restricted staging access, migrations and health checks verified. Before persistent hosted data, verify basic monitoring, protected off-server backups and recovery/rollback arrangements. |
 
 **Dependencies:** Approved implementation plan, repository instructions and reusable development skill.
 
@@ -150,17 +108,20 @@ Free-tier availability is not assumed to establish operational suitability.
 **Objective:** Establish secure account management and reusable application foundations.
 
 | Task | Implementation scope | Acceptance criteria |
-|---|---|---|
-| M1-T01 | Select and integrate authentication solution | Approved authentication mechanism supports independent backend identity verification. |
-| M1-T02 | Implement account lifecycle | Registration, email verification, login, logout, recovery and session revocation work. |
-| M1-T03 | Implement roles and authorization | Protected operations enforce role, resource, policy and applicable approval restrictions. |
-| M1-T04 | Implement staff access and administrative security | Staff permissions, MFA and applicable sensitive-operation controls are enforced. |
-| M1-T05 | Establish shared API contracts | Validation, error responses, pagination, correlation identifiers and generated frontend types remain consistent. |
+| --- | --- | --- |
+| M1-T01 | Select and integrate authentication solution in two gated stages | M1-T01A: approve single identity ownership, session validation across runtimes, expiry, revocation, suspension, recovery, MFA, cookie/CSRF/CORS and identity propagation contract. M1-T01B: integrate only the approved solution and verify independent backend identity checks; reject untrusted headers. |
+| M1-T02 | Implement account lifecycle | Registration, email verification, login, logout, recovery, profile management, session revocation and suspension enforcement work. |
+| M1-T03 | Implement roles and authorization | Approved operation/resource permission matrix enforced by backend and scoped queries; revocation and independent access restrictions take effect; applicable approval checks use early M2 foundations. |
+| M1-T04 | Implement staff access and administrative security | Staff permissions, MFA, revocation, applicable confirmation and abuse controls verified; privileged operations audited using early M2-T07. |
+| M1-T05 | Establish shared API contracts | Validation, error responses, pagination, correlation identifiers and generated frontend types remain consistent; durable async acceptance, scoped status polling and cancellation semantics are shared where applicable. |
 | M1-T06 | Implement application shell and navigation | Public, participant and staff interfaces provide authorized, responsive and accessible navigation. |
-| M1-T07 | Implement policy and configuration management | Versioned configurations support validation, approval, activation and historical references. |
-| M1-T08 | Establish privacy and account management foundations | Account access, correction, suspension and privacy request workflows preserve authorization and applicable retention requirements. |
+| M1-T07 | Implement policy and configuration management | Versioned configurations support validation, approval, activation, effective dates, compatibility and historical references using early M2-T06/T07; stale approval cannot authorize changed policy; restore compatible prior configurations safely. |
+| M1-T08 | Establish privacy and account management foundations | Account access, correction, suspension, versioned consent/policy acceptance, authorized export, retention and eligible deletion workflows enforce approved policies; verify artifact/provider/derived data cleanup and backup erasure controls before applicable production processing. No deletion completion claim with unresolved cleanup. |
+| M1-T09 | Establish private artifact management | Approved storage adapter supports authorized upload and retrieval, type/size and integrity validation, private access, durable finalization, interrupted upload recovery and orphan cleanup; unauthorized and incomplete artifacts are rejected. |
 
-**Dependencies:** M0; approved authentication mechanism and applicable authorization rules.
+**Dependencies:** M0; approved authentication/session and applicable authorization contracts. M1-T01A is a decision task and may run before selection; M1-T01B and dependent identity work must wait for approval. M1-T09 requires an approved storage decision before provider-dependent work.
+
+**Early increments:** See Section 10.1 for audit and approval prerequisites.
 
 **Milestone closure:** Authorized users can securely access the deployed application, and unauthorized operations are rejected.
 
@@ -169,18 +130,18 @@ Free-tier availability is not assumed to establish operational suitability.
 **Objective:** Establish durable academic and business workflow execution.
 
 | Task | Implementation scope | Acceptance criteria |
-|---|---|---|
-| M2-T01 | Select persistent task processing library | Approved library supports durable tasks, scheduling, retries and recovery. |
+| --- | --- | --- |
+| M2-T01 | Select and integrate persistent task processing library in two gated stages | M2-T01A: evaluate and approve durable registration, atomic claiming, leases or equivalent ownership, scheduling, interruption recovery, bounded retries and graceful shutdown; M2-T01B: integrate approved library without duplicating authoritative business workflow state. |
 | M2-T02 | Implement domain events and transactional outbox | Domain changes and associated events persist atomically. |
-| M2-T03 | Implement workflow execution | Sequential, conditional, parallel and approval-dependent workflows execute correctly. |
+| M2-T03 | Implement workflow execution | Approved workflow/task states, transition guards, sequential/conditional/independent dependencies, schedules, missed-run behavior, cancellation and mandatory approvals verified; completion requires all mandatory tasks; authorized assignment, handoffs, validation, pause/resume, cancellation, blocked states and recovery are traceable. |
 | M2-T04 | Deploy persistent worker | Worker processes tasks independently of website traffic and recovers after restart. |
-| M2-T05 | Implement idempotency and failure recovery | Duplicate processing does not duplicate consequential actions; uncertain outcomes support reconciliation. |
-| M2-T06 | Implement human approval mechanism | Approval records bind authorized decisions to specific actions, evidence, versions and applicable conditions. |
-| M2-T07 | Establish audit infrastructure | Consequential actions produce attributable, protected audit records. |
-| M2-T08 | Implement notification infrastructure | In-app and email notifications support authorized recipients, deduplication and delivery tracking. |
+| M2-T05 | Implement idempotency and failure recovery | Atomic claims, ownership/fencing, stale-worker rejection, scoped idempotency keys and transaction/outbox constraints prevent duplicate effects; crash-after-dispatch and timeout tests verify reconciliation before consequential repetition. |
+| M2-T06 | Implement human approval mechanism | Reuse early M1 increment; records bind authorized human decisions to action, evidence, version, policy and validity; concurrent decisions allow one authoritative outcome, stale approvals fail, human-only decisions cannot be impersonated by AI; route pending requests and follow-up to authorized humans. |
+| M2-T07 | Establish audit infrastructure | Reuse early M1 increment; consequential and rejected protected actions are attributable, append-oriented, scoped and protected from ordinary modification. |
+| M2-T08 | Implement notification infrastructure | Approved events, recipients, schedules, preferences and essential/optional rules govern in-app and email delivery; durable identity and delivery state are separate, duplicates prevented internally, unknown provider delivery reconciled or escalated, underlying operation preserved. |
 | M2-T09 | Establish operational monitoring | Worker health, failed tasks, queue backlog, abandoned work and operational incidents are observable. |
 
-**Dependencies:** M1; approved persistent task processing library.
+**Dependencies:** M1 foundations; approved persistent task processing library and workflow contracts before dependent execution. M2-T01A may evaluate candidates before selection. Reuse early approval/audit increments without requiring the full M1 milestone to precede those increments. Select email provider and approve event/recipient rules before corresponding delivery implementation.
 
 **Milestone closure:** Deployed workflows survive restarts, support authorized approvals and handle duplicate events and failures without corrupting business state.
 
@@ -189,25 +150,25 @@ Free-tier availability is not assumed to establish operational suitability.
 **Objective:** Establish controlled, reusable AI execution infrastructure.
 
 | Task | Implementation scope | Acceptance criteria |
-|---|---|---|
-| M3-T01 | Implement AI capability registry | Versioned capability contracts define instructions, models, tools, authority and execution limits. |
-| M3-T02 | Implement provider integrations and execution gateway | Approved providers operate through a consistent, controlled execution interface. |
+| --- | --- | --- |
+| M3-T01 | Implement AI capability registry | Versioned capability contracts define instructions, models, tools, authority and execution limits; authorized review, evaluation, activation, restriction, suspension and retirement are version-bound. |
+| M3-T02 | Implement provider integrations and execution gateway | Approved provider configurations operate through a controlled gateway; real metered requests require M3-T09 reservations before dispatch, with synthetic adapters permitted for local tests. |
 | M3-T03 | Implement structured output validation | Invalid or unauthorized AI outputs cannot trigger consequential operations. |
-| M3-T04 | Implement context assembly | Relevant, authorized and version-appropriate context is assembled within defined limits. |
-| M3-T05 | Implement knowledge management and retrieval | Approved knowledge supports controlled ingestion, retrieval, versioning and withdrawal. |
-| M3-T06 | Implement contextual memory | Scoped summaries and persistent records preserve authority, privacy and learner isolation. |
-| M3-T07 | Implement controlled tool execution | Registered tools enforce schemas, permissions, approvals and execution limits. |
+| M3-T04 | Implement context assembly | Relevant, authorized and version-appropriate context with source references is assembled within defined limits; conflicting or missing authoritative information triggers clarification or escalation. |
+| M3-T05 | Implement knowledge management and retrieval | Approved knowledge supports controlled ingestion, provenance, retrieval, versioning and withdrawal; failed required processing blocks activation; no mandatory context cache or vector retrieval. |
+| M3-T06 | Implement contextual memory | Scoped summaries and persistent records preserve authority, privacy and learner isolation; generated summaries remain non-authoritative and retention/withdrawal rules apply. |
+| M3-T07 | Implement controlled tool execution | Registered tools enforce schemas, permissions, approvals and execution limits; validate authoritative results, protect credentials, audit invocations and classify failures. |
 | M3-T08 | Implement AI workflow orchestration | AI reasoning and handoffs integrate with persistent workflows without bypassing domain authority. |
-| M3-T09 | Implement AI usage and budget management | Usage accounting, reservations, limits and exhaustion handling prevent unauthorized spending. |
-| M3-T10 | Establish AI evaluation infrastructure | Versioned datasets, deterministic checks, human reference decisions and capability-specific release evaluations are supported. |
-| M3-T11 | Implement AI security and recovery | Prompt injection, unauthorized retrieval, provider failure and capability suspension are handled safely. |
+| M3-T09 | Implement AI usage and budget management | Track all applicable metered and committed costs, including free-tier quotas; atomically reserve conservative liabilities before dispatch, reconcile unknown usage, enforce priorities/limits and distinguish estimated from confirmed costs; no unauthorized paid consumption. |
+| M3-T10 | Establish AI evaluation infrastructure | Versioned datasets, deterministic checks, human reference decisions, human feedback, capability-specific release and regression evaluations, quality monitoring and history are supported. |
+| M3-T11 | Implement AI security and recovery | Adversarial prompts, unauthorized retrieval and tool requests are denied; shared outbound controls reject SSRF, unsafe DNS resolutions, redirects and metadata access (TD 10.6); provider outages degrade safely; suspended or superseded configurations cannot initiate protected actions even from in-flight results. |
 
 **Dependencies:** M1 and M2; approved provider terms and applicable execution contracts.
 
 **Additional conditions:**
 
 - No capability may bypass independent authorization or applicable approval requirements.
-- Live paid inference must remain disabled until applicable budget controls are established.
+- Real metered execution, including applicable free-tier quota consumption, must remain disabled until applicable budget and resource controls are established. Use synthetic providers for development until then. Implement the minimum M3-T09 reservation contract before real provider dispatch in M3-T02; extend it as integrations are added.
 - Retrieval techniques must be justified by actual capability requirements.
 - Individual AI roles are implemented alongside their respective academic and business domains.
 
@@ -218,37 +179,19 @@ Free-tier availability is not assumed to establish operational suitability.
 **Objective:** Support prospective learners through authorized enrollment.
 
 | Task | Implementation scope | Acceptance criteria |
-|---|---|---|
-| M4-T01 | Implement public program website | Approved program information, eligibility requirements and application pathways are accessible. |
-| M4-T02 | Implement marketing content and inquiry management | Drafts, approvals, publication, inquiries and communication preferences are supported. |
-| M4-T03 | Implement application management | Applicants can save drafts, submit applications and track their status. |
+| --- | --- | --- |
+| M4-T01 | Implement public program website and acquisition intake | Approved program information, eligibility and credential status visible; interest registration, confirmation, acquisition attribution and application pathways work. |
+| M4-T02 | Implement marketing content and inquiry management | Approved information or escalation supports inquiries; drafts, review, approval, scheduled publication, withdrawal, consent/unsubscribe and acquisition reporting supported for approved pilot channels. |
+| M4-T03 | Implement application management | Applicants save drafts, submit immutable application versions and view status; later changes cannot silently alter the version under decision. |
 | M4-T04 | Implement baseline assessment infrastructure | Entry assessments produce attributable, appropriately verified evidence. |
-| M4-T05 | Implement admissions evaluation | Eligibility checks and AI recommendations support authorized human decisions. |
+| M4-T05 | Implement admissions evaluation | Approved eligibility checks, verified prior competence and evidence-grounded AI recommendations support human-only admission decisions; reasons and next steps communicated; stale-version decisions rejected. |
 | M4-T06 | Implement preparation and reassessment pathways | Applicants who do not meet entry requirements receive appropriate preparation and reassessment options. |
-| M4-T07 | Implement free enrollment and activation | Approved applicants activate enrollment without duplicate records or unauthorized access. |
-| M4-T08 | Implement enrollment lifecycle | Deferral, withdrawal, extension and reinstatement preserve applicable academic and operational records. |
+| M4-T07 | Implement free enrollment, activation and onboarding | Authorized activation requires approved admission and applicable conditions, creates at most one enrollment per approved opportunity, pins the applicable curriculum version, records access dates and accepted policies without payment, and initiates orientation, environment preparation and the authorized initial pathway. |
+| M4-T08 | Implement enrollment lifecycle | Approved deferral, withdrawal, extension, reinstatement and expiry rules govern the access clock, pending work and record visibility; independent restrictions remain effective until separately resolved; academic history preserved. |
 
 **Dependencies:** M1–M3; approved baseline assessment materials and applicable trusted assessment foundations.
 
-**Early assessment increment:**
-
-Before implementing baseline assessments that depend on trusted execution, implement the necessary portions of:
-
-- M5-T01 for minimum shared academic and competency structures.
-- M7-T01 for assessment definitions and rubrics.
-- M7-T02 for trusted assessment execution.
-- M7-T03 for applicable runtime profiles and verification specifications.
-- M7-T04 for submission and evidence management.
-- M7-T05 for deterministic verification.
-- Applicable portions of M7-T08 and M7-T12 where required for authorized baseline decisions and integrity controls.
-
-These increments retain their original task identifiers and form part of the permanent implementation.
-
-They must not depend on completion of the entire M5, M6 or M7 milestones.
-
-Any further dependencies identified during task-level reconciliation must be resolved before baseline assessment activation.
-
-Untrusted execution must not begin before isolation has been verified.
+**Early increments:** Apply Section 10.1 to baseline assessment, onboarding and initial publication. Admission approval and enrollment activation remain separate commands.
 
 **Milestone closure:** Eligible applicants can complete admissions and activate free enrollment without bypassing academic or authorization requirements.
 
@@ -257,19 +200,19 @@ Untrusted execution must not begin before isolation has been verified.
 **Objective:** Establish authoritative academic content management.
 
 | Task | Implementation scope | Acceptance criteria |
-|---|---|---|
-| M5-T01 | Implement curriculum and competency data model | Programs, versions, phases, modules, units, objectives and competencies are represented correctly. |
+| --- | --- | --- |
+| M5-T01 | Implement curriculum and competency data model | Versioned programs, phases, modules, units, objectives, competencies, workload, prerequisites and applicable milestones represented; missing references and circular prerequisites rejected or reported before publication. |
 | M5-T02 | Establish content repository and formats | Version-controlled materials and manifests support validated ingestion. |
-| M5-T03 | Implement content authoring workflow | Curriculum drafts can be created, revised and submitted for review. |
-| M5-T04 | Implement academic and technical QA | Content undergoes applicable technical, educational and accessibility checks. |
-| M5-T05 | Implement publication and version management | Only approved content is published; historical versions remain attributable. |
-| M5-T06 | Implement content correction and withdrawal | Defective content can be corrected or withdrawn without silently altering historical records. |
-| M5-T07 | Implement learner content delivery | Authorized learners access applicable published materials, including lightweight and downloadable formats. |
-| M5-T08 | Implement curriculum administration | Staff can inspect publication status, readiness, dependencies and outstanding reviews. |
+| M5-T03 | Implement content authoring workflow | Authorized authors create and revise drafts, reuse versioned resources, record provenance, preview learner-facing content and submit for review; AI drafts remain unapproved. |
+| M5-T04 | Implement academic and technical QA | Validate objective/competency alignment, prerequisites, reference resources, technical examples, accessibility, assessment specifications and mandatory readiness requirements; record review evidence and actionable correction requests. |
+| M5-T05 | Implement publication and version management | Only authorized, approved versions with satisfied readiness requirements may be scheduled/published; changed content invalidates stale approval; independent review rules enforced; historical assignments remain pinned. |
+| M5-T06 | Implement content correction, withdrawal and controlled transitions | Defective content can be restricted, corrected or withdrawn; impact analysis identifies affected learners, objectives and assessments; approved curriculum migrations preserve achievements and history and communicate material changes. |
+| M5-T07 | Implement learner content delivery | Authorized learners access approved lightweight and downloadable materials, contextual navigation and feedback reporting; content/activity versions and access boundaries preserved. |
+| M5-T08 | Implement curriculum administration | Staff can inspect publication status, missing competency coverage, production progress, delivery capacity, readiness blockers, dependencies and outstanding reviews. |
 
 **Dependencies:** M1–M3; approved academic design and content formats.
 
-Previously completed increments of M5-T01 must be reused rather than reimplemented.
+Reuse early M5 increments; assessment-bearing publication requires Section 10.1 readiness gates.
 
 **Milestone closure:** An approved curriculum unit progresses from version-controlled source through QA and publication to learner access.
 
@@ -278,21 +221,22 @@ Previously completed increments of M5-T01 must be reused rather than reimplement
 **Objective:** Deliver the practical, AI-augmented learning experience.
 
 | Task | Implementation scope | Acceptance criteria |
-|---|---|---|
-| M6-T01 | Implement learner workspace and pathways | Learners receive applicable activities, prerequisites and progression information. |
-| M6-T02 | Implement learning activity management | Attempts, completion and resumable progress are recorded independently of competency decisions. |
+| --- | --- | --- |
+| M6-T01 | Implement learner workspace, pathways and learning plans | Workspace exposes eligible activities, prerequisites, verified progress, pending assessments, availability, restrictions and next actions; explainable learning plans use learner availability and remaining workload with assumptions and limitations disclosed; deterministic eligibility checks before AI recommendations are presented or applied. |
+| M6-T02 | Implement learning activity management and engineering exercises | Approved exercises specify problems, constraints and expected outcomes; suitable focused browser practice supported; attempts, versions, completion and resumable progress remain independent of competency decisions. |
 | M6-T03 | Implement AI instructor | Provides curriculum-grounded explanations within applicable assistance modes. |
 | M6-T04 | Implement AI engineering mentor | Provides engineering guidance without bypassing independent assessment restrictions. |
-| M6-T05 | Implement simulation infrastructure | Versioned simulations support defined states, actions, outcomes, reset and evidence capture. |
-| M6-T06 | Implement engagement management | Individual engagements support milestones, stakeholder interactions, decisions and deliverables. |
-| M6-T07 | Implement AI client and stakeholder simulation | Simulated stakeholders remain consistent with approved scenario facts and authority. |
-| M6-T08 | Implement repository integration | Learners associate authorized repositories and exact revisions with their work. |
-| M6-T09 | Establish engineering environment guidance | Learners receive applicable local development setup and verification instructions. |
-| M6-T10 | Implement learning accessibility requirements | Essential activities support accessible alternatives, resumable interaction and constrained connectivity. |
+| M6-T05 | Implement simulation infrastructure | Authorized staff register, configure, preview and verify approved versioned focused simulations that support defined states, actions, failures, reset, explanations and evidence capture; server validates consequential transitions and browser-generated evidence is untrusted without independent verification. |
+| M6-T06 | Implement engagement management | Authorized staff manage engagement definitions, scenario resources and events; isolated individual engagements pin approved scenario versions and support milestones, stakeholder interactions, controlled events, decisions, reviews and deliverables; concurrent transitions cannot corrupt state. |
+| M6-T07 | Implement AI client and stakeholder simulation | Authorized staff manage and preview stakeholder definitions; simulated stakeholders remain consistent with approved facts, knowledge boundaries and authority. |
+| M6-T08 | Implement repository integration | Authorized repositories and exact revisions associated with work; preserve required source snapshots through M7-T04 and M1-T09 when commit access may disappear. |
+| M6-T09 | Establish engineering environment guidance | Learners receive verified local tool setup, onboarding, troubleshooting and readiness instructions; local self-reports do not establish competency. |
+| M6-T10 | Implement learning accessibility requirements | Essential activities support accessible alternatives, resumable interaction, constrained connectivity, interruption messages and appropriate next steps. |
+| M6-T11 | Implement progressive engineering capabilities (E) | Before the applicable activities, provide approved brownfield resources, controlled enterprise services, deployment practice and operational evidence, client acceptance and handover; reuse M6-T06/T08 and M7 evidence mechanisms. Not required for pilot closure unless mandated by approved pilot scope. |
 
 **Dependencies:** M3 and M5; applicable assessment foundations, approved AI capability contracts, engagement specifications and simulation definitions.
 
-Professional communication, engineering decision documentation and portfolio evidence collection begin within applicable learning activities.
+Apply Section 10.1 for competency and assistance prerequisites. Introduce professional communication, decision documentation, FR-DEV-01 and portfolio evidence in applicable pilot activities. M6-T11 remains progressive unless required by the approved pilot slice.
 
 **Milestone closure:** A learner completes approved learning activities, receives controlled AI assistance and participates in an individual simulated business engagement.
 
@@ -301,30 +245,21 @@ Professional communication, engineering decision documentation and portfolio evi
 **Objective:** Establish trustworthy academic verification and progression.
 
 | Task | Implementation scope | Acceptance criteria |
-|---|---|---|
-| M7-T01 | Implement assessment definitions and rubrics | Versioned criteria, weights, mandatory conditions and competency mappings are supported. |
-| M7-T02 | Implement trusted assessment execution adapter | Assessment jobs support submission, status, cancellation and reconciliation through an isolated execution boundary. |
-| M7-T03 | Implement runtime profiles and verification specifications | Approved environments enforce applicable execution limits and verification rules. |
-| M7-T04 | Implement submission and evidence management | Drafts, submitted revisions, artifacts and evidence provenance are preserved. |
-| M7-T05 | Implement deterministic verification | Trusted results are independently validated and linked to exact submissions and assessment specifications. |
+| --- | --- | --- |
+| M7-T01 | Implement assessment definitions and rubrics | Versioned assignments, instructions, evidence requirements, criteria, weights, mandatory conditions, assistance modes and competency mappings supported; readiness validation protects restricted materials and preserves version history. |
+| M7-T02 | Implement trusted assessment execution adapter | Approved threat model and provider selection precede dependent implementation; submit/status/cancel/reconcile supported with trusted provenance and bounded execution; adversarial isolation, credential protection and cleanup verified before any untrusted code execution. |
+| M7-T03 | Implement runtime profiles and verification specifications | Approved environments enforce applicable execution limits and verification rules; versioned specifications and controlled reference cases map checks to criteria. |
+| M7-T04 | Implement submission and evidence management | Validate and preserve durable evidence before acceptance; atomically register acceptance and verification work. Immutable manifests pin exact revisions, rubric, verification and assistance policy versions; authorized reuse, history and interruption recovery verified (TD 9.4–9.7). |
+| M7-T05 | Implement deterministic verification | Trusted results independently validated and uniquely linked to exact submissions/specifications; duplicates and late callbacks cannot overwrite decisions; infrastructure failures preserve accepted evidence without penalty. |
 | M7-T06 | Implement AI assessment reviewer | Qualitative evaluation produces structured, evidence-grounded provisional recommendations. |
-| M7-T07 | Implement assessment calibration | AI evaluation meets approved calibration criteria or remains advisory and supervised. |
-| M7-T08 | Implement authorized assessment decisions | Scoring, mandatory conditions and required human approvals determine academic outcomes. |
-| M7-T09 | Implement competency and progression gates | Verified competency evidence controls applicable progression decisions. |
-| M7-T10 | Implement remediation and reassessment | Targeted remediation and equivalent reassessment preserve unrelated achievements. |
-| M7-T11 | Implement appeals, accommodations and corrections | Authorized adjustments and corrections preserve evidence, standards and historical decisions. |
-| M7-T12 | Implement academic integrity and assistance controls | Assistance restrictions, evidence verification and integrity review operate without relying on AI detection. |
+| M7-T07 | Implement assessment calibration | Report representative reference dataset, case distribution, false passes/failures, sample size, weighted score error and missed critical failures; restrict/suspend failing configurations; restricted operation alone does not satisfy PIL-15. |
+| M7-T08 | Implement authorized assessment decisions | Deterministic scoring, actionable criterion-level feedback and mandatory criteria remain binding; authorized decisions, competency updates and events use coordinated transactions by default; approved versioned asynchronous alternatives fail closed until consistent, including under concurrency; corrections preserve history and cannot bypass invariants. |
+| M7-T09 | Implement competency and progression in pilot and progressive increments | Pilot: authoritative competencies, verified prior competence, prerequisite evaluation, unlocks and explanations. E: formal cumulative progression gates and integrated requirements before applicable activities. Activity completion and scores never independently award competence. |
+| M7-T10 | Implement remediation and reassessment | Targeted remediation, readiness-based equivalent reassessment and repeated-failure escalation preserve attempt history, unrelated access and verified achievements. |
+| M7-T11 | Implement appeals, accommodations, academic oversight and corrections | Authorized reviews and corrections preserve standards/history; staff review queues show evidence and quality; defect impact traces affected decisions, competencies and dependent progression, with controlled re-verification and no new decisions based on known-invalid evidence pending review. |
+| M7-T12 | Implement academic integrity and assistance controls | Enforce approved modes across interfaces, retrieval, tools and direct APIs; record material AI assistance, support independent challenges and human investigations; no claim to prevent external AI use. |
 
-**Dependencies:**
-
-- Early assessment foundations depend only on applicable shared infrastructure, minimum academic structures and approved assessment specifications.
-- Full academic assessment depends on applicable M1–M3, M5 and M6 capabilities.
-- Trusted execution mechanisms must be selected before implementation.
-- Isolation must be verified before executing untrusted learner code.
-
-Previously completed assessment increments must be reviewed for compatibility and reused. Successful implementation and verification must not be repeated without justification.
-
-Infrastructure failures must not be treated as academic failures.
+**Dependencies:** Section 10.1 governs early and remaining assessment work. Reuse verified increments. Infrastructure failures must not count as academic failures.
 
 **Milestone closure:** A learner submits work, receives trusted verification and an authorized academic decision, and progresses or enters remediation according to approved policy.
 
@@ -333,14 +268,14 @@ Infrastructure failures must not be treated as academic failures.
 **Objective:** Support individual learner success and manageable operational workload.
 
 | Task | Implementation scope | Acceptance criteria |
-|---|---|---|
-| M8-T01 | Implement learner progress indicators | Indicators derive from authorized, attributable academic and operational evidence. |
-| M8-T02 | Implement intervention workflows | Approved inactivity and repeated-failure policies trigger proportionate interventions. |
-| M8-T03 | Implement intervention follow-up | Interventions support assignment, acknowledgement, follow-up, escalation and closure. |
-| M8-T04 | Implement learner support management | Support requests can be routed, assigned, resolved and reopened. |
-| M8-T05 | Implement AI support and learner success capabilities | AI provides grounded recommendations and routine assistance within authorized limits. |
-| M8-T06 | Implement administrative operations workspace | Staff can inspect and resolve authorized operational exceptions and approval requests. |
-| M8-T07 | Implement operational and academic reporting | Reports distinguish verified records, derived indicators and unresolved outcomes. |
+| --- | --- | --- |
+| M8-T01 | Implement learner progress indicators | Indicators use authorized evidence, approved policies, expiry and evaluation time; compare learning plans, remaining workload/access and reported barriers; conditional completion estimates disclose assumptions and uncertainty. |
+| M8-T02 | Implement intervention workflows | Approved inactivity and repeated-failure thresholds trigger proportionate, explainable interventions; approved case identity, recurrence, recipient scope, reopening, policy versions and communication frequency prevent duplicate or excessive contact. |
+| M8-T03 | Implement intervention follow-up | Interventions support assignment, acknowledgement, review, follow-up, escalation, closure and reopening; outcomes reflect evidence rather than message delivery alone. |
+| M8-T04 | Implement learner support management | Support requests, evidence and response history are visible to authorized actors; cases can be routed, assigned, escalated, resolved, reopened and receive feedback. |
+| M8-T05 | Implement AI support and personalized learner success capabilities | Authorized contextual assistance, supplementary resources, alternative explanations, interruption continuation plans and explainable recommendations preserve mandatory requirements and escalate consequential cases. |
+| M8-T06 | Implement administrative operations workspace | Staff inspect authorized review/approval/intervention queues, priority, tasks, incidents, risks, dependencies and exceptions; record assignments, mitigation, correction and resolution; navigate authorized records and contextual evidence; enforce scoped access. |
+| M8-T07 | Implement operational and academic reporting | Reports distinguish verified records, estimates and unresolved outcomes; include acquisition, academic readiness, assessment quality, learner success, support, workflow, delivery capacity and governance measures as applicable. |
 | M8-T08 | Implement founder workload and resource reporting | Support effort, intervention workload, review demand and operating costs are measurable. |
 
 **Dependencies:** Applicable M2–M7 capabilities; approved intervention thresholds and support policies.
@@ -352,67 +287,58 @@ Infrastructure failures must not be treated as academic failures.
 **Objective:** Verify readiness for a controlled four-week free pilot.
 
 | Task | Implementation scope | Acceptance criteria |
-|---|---|---|
+| --- | --- | --- |
 | M9-T01 | Integrate initial curriculum | Approved Weeks 1–4 content, activities, assessments, simulations and applicable E1 materials are published. |
-| M9-T02 | Execute end-to-end academic verification | Admission, enrollment, learning, assessment, progression and remediation journeys pass. |
-| M9-T03 | Complete integrated AI release evaluation | All activated capabilities satisfy applicable evaluations and integrated authority boundaries. |
+| M9-T02 | Execute end-to-end academic and operational verification | Admission, enrollment, onboarding, learning, assessment, progression, remediation, support, interventions, marketing, publication and notification scenarios pass applicable PRD 10.6 assertions. |
+| M9-T03 | Complete integrated AI release evaluation | Activated configurations pass applicable evaluations, integrated authority boundaries and mandatory academic calibration; restrictions do not waive required release conditions. |
 | M9-T04 | Complete security and privacy verification | Authorization, data protection, assessment isolation and consequential action controls pass. |
 | M9-T05 | Complete performance and reliability verification | Approved pilot workload and service objectives are evaluated under defined conditions. |
-| M9-T06 | Verify backup and recovery | Actual restoration, workflow recovery and applicable consistency checks are demonstrated. |
+| M9-T06 | Verify backup and recovery | Timed actual isolated database/artifact/academic version restoration, erasure reapplication, workflow reconciliation and consistency checks meet approved RTO/RPO; ordinary crashes preserve acknowledged work. |
 | M9-T07 | Conduct integrated UI/UX and accessibility audit | Essential journeys satisfy applicable usability, responsiveness and accessibility requirements. |
-| M9-T08 | Review infrastructure and operating costs | Actual costs, quotas, worker availability, provider terms and projected pilot expenditure are verified. |
+| M9-T08 | Review infrastructure and operating costs | Verify actual costs, quotas, worker availability, terms and itemized projected pilot expenditure; test concurrent resource reservations, unknown consumption and exhaustion/degradation behavior. |
 | M9-T09 | Prepare production environment | Isolated production configuration, deployment, monitoring and operational runbooks are ready. |
-| M9-T10 | Conduct pilot release review | All applicable pilot requirements and release gates are satisfied; founder approval recorded. |
+| M9-T10 | Conduct pilot release review | All PIL-01 through PIL-25 conditions and applicable P/P+ and NFR evidence verified; participation notices, support arrangements, pilot evaluation method and founder approval recorded; no public enrollment without separate launch authorization. |
 
 **Dependencies:** All applicable pilot capabilities from M0–M8.
 
-**Mandatory release gates:**
-
-- Approved initial four-week curriculum and applicable assessment materials.
-- Verified assessment execution isolation.
-- Applicable AI capability evaluations completed.
-- Applicable academic integrity and authorization checks passed.
-- Zero observed critical academic integrity violations during release testing.
-- Zero observed unauthorized consequential actions during release testing.
-- Zero unresolved critical security defects.
-- Zero unresolved critical incidents at release.
-- Approved support commitments.
-- Approved applicable privacy and retention policies.
-- Verified provider terms, quotas and operating cost projections.
-- Verified backup restoration and operational recovery.
-- Approved production configuration and incident response procedures.
-- Founder authorization.
-
-Integrated release evaluation does not replace verification required during earlier milestones.
+Apply Section 20 and PRD 10.5–10.9; M9-T10 verifies all mandatory pilot gates, including zero observed critical integrity violations or unauthorized consequential actions, zero unresolved critical security defects/incidents, approved support/privacy policies and incident procedures. PE-T01 precedes M9-T10. Integrated evaluation supplements earlier verification; E/C work outside the approved pilot slice is not required.
 
 **Milestone closure:** Technical and academic readiness for a controlled pilot involving 5–10 selected learners.
 
 Actual learner enrollment requires separate pilot launch authorization.
+
+### Pilot operation and evaluation work package (PE)
+
+**Objective:** Deliver the authorized four-week pilot and evaluate actual learning and operating outcomes before commercial enrollment decisions.
+
+| Task | Implementation scope | Acceptance criteria |
+| --- | --- | --- |
+| PE-T01 | Approve pilot evaluation method | Before M9-T10 and launch, owner and academic administration approve baseline/post-pilot independent competency measures, workload, assessment reliability, AI/simulation quality, usability, support, reliability, actual cost and commercial-interest evidence, collection method using existing authoritative records and operational metrics, and go/no-go criteria. No invented success thresholds. |
+| PE-T02 | Deliver authorized pilot | Following M9 and separate launch approval, 5–10 selected learners receive the four-week program; record participation, progress, difficulties, incidents and authorized interventions. |
+| PE-T03 | Evaluate academic and learner outcomes | Compare baseline and post-pilot independent performance, verified competencies, workload, assessment reliability, AI quality, simulation transfer and learner feedback; disclose missing evidence and uncertainty. |
+| PE-T04 | Evaluate operational and commercial evidence | Review actual expenditure, per-learner costs, founder workload, support demand, availability/recovery, content capacity and willingness to pay; distinguish interest from actual purchasing demand. |
+| PE-T05 | Close pilot and record decision | Document findings, material defects, corrective actions, owners, dependencies and owner go/no-go decision; do not authorize paid enrollment until COM-01 through COM-11 are satisfied. |
+
+PE-T01 may proceed before M9 closes. PE-T02 through PE-T05 require the applicable preceding approval and evidence. Pilot evaluation is not a new technical architecture milestone; it is a release-stage work package.
 
 ### M10. Commercial Enrollment and Financial Operations
 
 **Objective:** Enable controlled paid program delivery.
 
 | Task | Implementation scope | Acceptance criteria |
-|---|---|---|
-| M10-T01 | Implement commercial policy configuration | Approved tuition, currency, installment, refund and financial access policies are versioned. |
-| M10-T02 | Integrate payment provider | Approved provider supports secure payment initiation and independently verified outcomes. |
-| M10-T03 | Implement financial records | Obligations, transactions, allocations and outstanding balances remain consistent. |
-| M10-T04 | Implement payment reconciliation | Duplicate, delayed, failed and uncertain payment events are handled correctly. |
-| M10-T05 | Implement refunds and disputes | Authorized financial actions preserve attributable records and approval requirements. |
-| M10-T06 | Implement financial access management | Commercial restrictions follow approved policy without erasing academic achievements. |
-| M10-T07 | Implement commercial administration and reporting | Authorized staff manage financial exceptions and inspect applicable reports. |
-| M10-T08 | Complete commercial readiness verification | Payment security, commercial provider terms, curriculum readiness, support commitments and applicable commercial acceptance criteria are verified. |
+| --- | --- | --- |
+| M10-T01 | Implement commercial policy configuration | Approved tuition, currency, installment, refund, grace-period, restriction and allocation/reversal policies versioned; agreements and amendments traceable. |
+| M10-T02 | Integrate payment provider | Approved provider supports secure initiation, authenticated webhook acceptance and independent authoritative settlement; verify merchant/account, reference, currency and amount; mismatches and unknown outcomes routed to reconciliation. |
+| M10-T03 | Implement financial records | Obligations, transactions, allocations and balances use integer minor units/currency, immutable financial entries and atomic locked allocation; concurrent payments cannot over-allocate; preserve agreement history. |
+| M10-T04 | Implement payment reconciliation | Duplicate and out-of-order callbacks, concurrent payments, delayed settlement, partial/excess/incorrect payments, timeouts and unknown outcomes tested; reconcile before consequential repetition. |
+| M10-T05 | Implement refunds and disputes | Authorized refunds, disputes, chargebacks and reversals preserve original financial entries, documented approval and reconciliation; retries cannot duplicate effects. |
+| M10-T06 | Implement financial access management | Verified settlements and restrictions follow approved policy; financial resolution cannot remove unrelated restrictions or erase academic records; duplicate activation prevented. |
+| M10-T07 | Implement commercial administration and reporting | Authorized staff manage exceptions and reports; learners access receipts, payment history, outstanding obligations, reminders and applicable agreement records. |
+| M10-T08 | Complete commercial readiness verification | Verify COM-01 through COM-11 including pilot findings, payment failure/concurrency/security tests, provider/legal terms, 16 weeks of validated curriculum, capacity, commitments and owner authorization. |
 
-**Dependencies:** Applicable M0–M9 capabilities, pilot findings and approved commercial policies.
+**Dependencies:** Applicable foundations, approved commercial policies and provider/operation contracts. Independent commercial engineering may proceed earlier only with owner prioritization and satisfied dependencies. M10-T08 and commercial launch require PE-T05 findings and owner decision; unrelated progressive academic work is not blocked.
 
-Commercial launch additionally requires:
-
-- At least 16 weeks of validated curriculum.
-- An approved production schedule for remaining curriculum.
-- Safeguards for accelerated learners.
-- Approved commercial availability, recovery and support commitments.
-- Verified financial and operational feasibility.
+Commercial readiness follows Sections 6.3 and 20.2, including approved commercial service and support commitments and verified financial/operational feasibility.
 
 **Milestone closure:** Paid enrollment and financial operations are ready for an explicitly authorized commercial launch.
 
@@ -421,13 +347,13 @@ Commercial launch additionally requires:
 **Objective:** Complete the learner lifecycle through graduation and professional development.
 
 | Task | Implementation scope | Acceptance criteria |
-|---|---|---|
+| --- | --- | --- |
 | M11-T01 | Implement professional development workspace | Learners manage professional materials, career preparation and entrepreneurship activities. |
 | M11-T02 | Implement portfolio and case study management | Portfolio claims reference verified evidence and distinguish simulated from real business outcomes. |
 | M11-T03 | Implement interview and professional preparation | Approved practice, feedback and review activities are supported. |
 | M11-T04 | Implement final defense management | Eligibility, scheduling, assessment evidence and authorized human decisions are recorded. |
 | M11-T05 | Implement graduation eligibility | All applicable competencies, gates, engagements and academic requirements are independently verified. |
-| M11-T06 | Implement credential and transcript issuance | Authorized issuance creates unique, attributable credentials and academic transcripts. |
+| M11-T06 | Implement credential and transcript issuance | Authorized issuance checks academic eligibility separately from financial issuance conditions and creates unique, attributable credentials and academic transcripts. |
 | M11-T07 | Implement credential verification and correction | Controlled verification, correction and revocation preserve privacy and historical integrity. |
 | M11-T08 | Implement graduate access and outcomes | Approved post-graduation access, support and voluntary outcome reporting are supported. |
 | M11-T09 | Complete full program lifecycle verification | Complete learner journeys and applicable graduation requirements pass integrated verification. |
@@ -449,7 +375,7 @@ Curriculum production follows the approved Program Design.
 Repository-based academic production may begin before platform-based authoring capabilities are available.
 
 | Task | Deliverable | Acceptance criteria |
-|---|---|---|
+| --- | --- | --- |
 | CP-T01 | Curriculum mapping | Units, objectives, competencies, prerequisites and assessments are mapped. |
 | CP-T02 | Content standards and templates | Consistent lesson, activity, simulation and assessment formats are established. |
 | CP-T03 | Reference implementations | Code examples and engineering solutions are technically verified. |
@@ -463,7 +389,7 @@ Repository-based academic production may begin before platform-based authoring c
 | CP-T11 | Professional development materials | Career preparation, interviews, portfolios and entrepreneurship activities are aligned with academic objectives. |
 | CP-T12 | Curriculum maintenance | Learner feedback, defects and technical changes support controlled, versioned improvements. |
 
-CP-T05 through CP-T10 are production work packages and must be divided into manageable units.
+CP-T05 through CP-T10 are production work packages and must be divided into manageable units. Confirm week allocations against the approved Program Design before authoring. Deliver Weeks 9–16 within CP-T06 before commercial readiness; Weeks 17–20 may follow only under the approved production schedule and accelerated-learner safeguards.
 
 ### 6.1 Academic Production Workflow
 
@@ -496,7 +422,7 @@ Academic deliverables must satisfy applicable conditions:
 ### 6.3 Curriculum Readiness
 
 | Release | Required curriculum readiness |
-|---|---|
+| --- | --- |
 | Free pilot | Weeks 1–4 validated and approved |
 | Commercial launch | At least 16 weeks validated, with approved remaining production schedule and accelerated learner safeguards |
 | Progressive delivery | Applicable materials approved before learners require them |
@@ -507,9 +433,9 @@ No learner should progress into an unavailable or unvalidated required academic 
 ## 7. Engagement and Simulation Production
 
 | Task | Deliverable | Acceptance criteria |
-|---|---|---|
+| --- | --- | --- |
 | ENG-T01 | Engagement authoring standards | Scenario facts, stakeholder roles, constraints, deliverables and acceptance criteria defined. |
-| ENG-T02 | E1: Wholesale order-to-fulfillment | Progressive business and engineering challenges covering Weeks 1–20 are validated. |
+| ENG-T02 | E1: Wholesale order-to-fulfillment | Validate the approved Weeks 1–4 foundational scenario and milestone for pilot; remaining Weeks 5–20 challenges delivered before applicable learner activities. Confirm scope against Program Design. |
 | ENG-T03 | E2: Enterprise onboarding and AI operations | Brownfield systems, integration, workflow automation and applied AI challenges covering Weeks 21–40 are validated. |
 | ENG-T04 | E3: Independent FDE capstone | Unfamiliar business scenarios requiring independent engineering judgment are validated. |
 | ENG-T05 | Simulation specifications | Inputs, states, actions, outcomes, failure conditions, reset behavior and evidence are defined. |
@@ -525,7 +451,7 @@ Engagements must support independent engineering judgment rather than reproduce 
 ## 8. Academic Assessment Production
 
 | Task | Deliverable | Acceptance criteria |
-|---|---|---|
+| --- | --- | --- |
 | AP-T01 | Baseline assessment | Entry competency, preparation and reassessment requirements are defined. |
 | AP-T02 | Assessment specifications | Objectives, instructions, evidence and applicable assistance modes are defined. |
 | AP-T03 | Rubrics and scoring criteria | Weighted criteria, mandatory conditions and competency mappings are established. |
@@ -545,18 +471,7 @@ Where trusted execution is required, the execution boundary must be verified bef
 
 ### 8.1 AI Assessment Calibration
 
-| Metric | Acceptance threshold |
-|---|---|
-| AI-human pass/fail agreement | At least 90% |
-| Mean absolute scoring error | No greater than 10 percentage points |
-| Missed critical failures in release dataset | Zero |
-| Deterministic reference checks | All expected results |
-
-Failure to satisfy calibration requirements restricts the AI reviewer to advisory or supervised operation.
-
-Calibration results apply to the evaluated capability configuration and dataset. They do not establish universal assessment accuracy.
-
-Consequential academic decisions remain subject to approved authority and human review requirements.
+Apply PRD 5.4 and TD 14.2–14.4 calibration criteria. M7-T07 records dataset composition, denominators, false passes/failures, weighted error and critical failures. Restriction or suspension does not satisfy PIL-15 by itself; any alternative must independently meet mandatory release criteria and receive applicable academic approval.
 
 ## 9. AI Workforce Implementation
 
@@ -565,7 +480,7 @@ AI capabilities reuse shared execution infrastructure and are implemented alongs
 They are logical capabilities, not separate services or necessarily autonomous agents.
 
 | Task | Capability | Milestone | Acceptance criteria |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | AW-T01 | Marketing | M4 | Produces grounded marketing materials and respects publication approval and communication preferences. |
 | AW-T02 | Admissions | M4 | Evaluates authorized evidence and produces attributable recommendations without making final admission decisions. |
 | AW-T03 | Curriculum developer | M5 | Produces objective-aligned academic materials subject to technical QA, educational QA and approval. |
@@ -573,7 +488,7 @@ They are logical capabilities, not separate services or necessarily autonomous a
 | AW-T05 | Instructor | M6 | Provides accurate, curriculum-grounded explanations within applicable assistance modes. |
 | AW-T06 | Engineering mentor | M6 | Provides technically sound guidance without bypassing independent assessment restrictions. |
 | AW-T07 | Client and stakeholder simulator | M6 | Maintains approved scenario facts, stakeholder knowledge and interaction boundaries. |
-| AW-T08 | Assessment reviewer | M7 | Produces evidence-grounded provisional evaluations and satisfies applicable calibration restrictions. |
+| AW-T08 | Assessment reviewer | M7 or early M4 | Produces evidence-grounded provisional evaluations and satisfies applicable calibration restrictions. |
 | AW-T09 | Learner progress analyst | M8 | Derives explainable indicators from authorized evidence without unsupported conclusions or independent restrictions. |
 | AW-T10 | Learner intervention assistant | M8 | Supports proportionate, policy-authorized interventions and applicable escalation. |
 | AW-T11 | Support assistant | M8 | Provides grounded routine assistance and escalates requests outside its authority. |
@@ -585,49 +500,27 @@ Professional development initially reuses applicable existing AI capabilities.
 
 ### 9.1 Capability Implementation Contract
 
-Before implementing an AI capability, establish its approved, version-controlled contract covering:
-
-- Responsibility and instructions.
-- Input and output schemas.
-- Authorized context and knowledge sources.
-- Permitted tools and operations.
-- Authority and human approval boundaries.
-- Model configuration and fallback.
-- Resource limits and budget.
-- Evaluation requirements.
-- Failure, escalation and suspension behavior.
-
-Authority boundaries are governed by the Technical Design and enforced independently of model instructions.
+Approve versioned contracts under TD 6.2 before dependent implementation.
 
 ### 9.2 Capability Release Workflow
 
-1. Approve the applicable capability contract.
-2. Implement instructions, context assembly and permitted tools.
-3. Verify authorization and structured outputs.
-4. Execute capability-specific evaluations.
-5. Review results and approve applicable activation.
-6. Deploy and monitor actual behavior.
-
-Each capability must satisfy applicable evaluations before activation and before acceptance of the milestone that requires it.
-
-M9 performs integrated release evaluation rather than replacing earlier capability-specific verification.
-
-Failed evaluations require correction, approved restricted operation or suspension. Required quality and authority boundaries must not be weakened to meet delivery deadlines.
+Apply TD 6.3 and 14.1–14.4; verify each capability before activation and acceptance of its required milestone. M9 adds integrated evaluation. Failed evaluations require correction, approved restriction or suspension without waiving mandatory conditions.
 
 ## 10. Integrated Delivery Sequence
 
 | Milestone | Academic production | AI workforce |
-|---|---|---|
+| --- | --- | --- |
 | M0 | Curriculum mapping | None |
 | M1 | Content standards | None |
 | M2 | Repository-based initial material preparation | None |
 | M3 | Evaluation datasets and reference materials | Coordinator foundations |
-| M4 | Baseline and preparation assessments | Marketing and admissions |
+| M4 | Baseline and preparation assessments | Marketing, admissions and AW-T08 increment if required |
 | M5 | Initial curriculum and QA | Curriculum and QA |
 | M6 | Initial E1 activities and simulations | Instructor, mentor and simulator |
 | M7 | Pilot assessments and calibration | Assessment reviewer |
 | M8 | Remediation and intervention materials | Learner success, support and operations |
 | M9 | Weeks 1–4 validated | Integrated pilot capability evaluations |
+| PE | Four-week authorized delivery and evaluation | Monitor actual quality, escalation and resource usage |
 | M10 | At least 16 weeks validated | Applicable commercial workflows |
 | M11 | Progressive remaining curriculum and defense materials | Professional development |
 
@@ -639,100 +532,89 @@ Required academic materials and AI capability contracts must be approved before 
 
 Early increments of curriculum, assessment, progression and professional development capabilities must reuse the permanent implementation and retain their original task identifiers.
 
-Partial completion of an early increment must not be reported as completion of its entire parent task.
+Partial completion of an early increment must not be reported as completion of its entire parent task. Record the parent ID, slice, applicable requirements, predecessor tasks, acceptance evidence and remaining scope. Milestone closure requires only the approved release slice and its actual dependencies; future E/C work remains open until its own gate.
+
+### 10.1 Explicit cross-milestone execution gates
+
+| Dependent work | Required preceding increment or decision |
+| --- | --- |
+| M1 privileged or approval-dependent operations | Minimum M1 identity/authorization, early M2-T07 audit and M2-T06 approval as applicable; no full M2 dependency |
+| M3 real provider dispatch | Minimum M3-T09 reservation and quota controls, approved provider configuration |
+| M4 baseline assessment | Shared regardless of execution: minimum M5-T01, M7-T01/T04/T08/T09/T12, applicable M7-T03/T05 verification specifications/checks and M1-T09 durable evidence; M6-T08 for repository evidence. Trusted execution: M7-T02/T03/T05 and verified isolation. AI qualitative review: M7-T06/T07 and AW-T08 approved contract, evaluation and activation. Applicant evidence must not depend on completed enrollment. |
+| M4 initial pathway and onboarding | Minimum M6-T01/T09 and M7-T09; early M5-T02–T05 publication increment using early academic definitions and synthetic learners; approved curriculum availability and enrollment/access policies |
+| M5 assessment-bearing publication | Applicable M7-T01/T03, reference evidence and readiness verification |
+| M6 pathways and embedded AI | Early M7-T09 prerequisite/competency contract and M7-T12 assistance contract; relevant M3 and M5 capability prerequisites |
+| Remaining M7 | Applicable M6 learning/evidence interfaces; reuse prior assessment and competency increments |
+| M9 pilot release review | All applicable pilot slices, PE-T01 and PIL-01 through PIL-25 evidence |
+| M10 commercial release | PE-T05, all applicable COM conditions, approved commercial policies and at least 16 validated weeks |
+| Progressive E delivery | Applicable M6-T11, M7 advanced profiles/gates and M11 capabilities before learners need them; independent of unrelated commercial work |
+
+Resolve these gates at task level. Do not infer that a milestone must be fully complete before one of its independent increments can start. Do not use temporary duplicate domain implementations to break dependencies.
 
 ## 11. Dependency and Decision Gates
 
-| Decision or dependency | Required before |
-|---|---|
-| Implementation plan and repository instructions | M0 implementation |
-| Hosting eligibility and topology | Dependent infrastructure commitments |
-| Authentication mechanism | Identity implementation |
-| Persistent task processing library | Workflow implementation |
-| Physical data models and API contracts | Corresponding domain implementation |
-| Authorization rules | Protected operation implementation |
-| AI role instructions and workflow contracts | Applicable AI implementation |
-| Provider terms, privacy conditions and pricing | Provider adoption |
-| Content formats | Content management implementation |
-| Trusted assessment mechanism | Trusted assessment implementation |
-| Verified execution isolation | Untrusted learner code execution |
-| Baseline assessment materials and applicable verification foundations | Dependent admissions assessment activation |
-| Approved academic content and assessment specifications | Dependent academic activation |
-| Inactivity and intervention thresholds | Applicable automation activation |
-| Repeated-failure escalation and intervention frequency | Applicable automation activation |
-| Support response commitments | Pilot launch |
-| Performance measurement conditions | Performance verification |
-| Privacy and retention policies | Applicable production processing and pilot launch |
-| AI release evaluations | Applicable capability activation |
-| Actual operating cost projections | Paid commitments and pilot launch |
-| Tuition, currencies and installment schedules | Paid enrollment |
-| Refund, grace-period and financial restriction policies | Paid enrollment |
-| Commercial availability, recovery and support commitments | Commercial launch |
-| Credential name, issuer and verification privacy | Certification activation |
-| Financial conditions for credential issuance | Applicable credential issuance |
-| Graduate access and support policies | Graduation |
+Governing decision ownership remains in PRD 11 and TD 18.1. Record affected task IDs, authority, selected decision, approval evidence and status at the applicable gate. Bounded approved feasibility may precede selection; dependent implementation must await approval.
 
-Exact provider selections, physical schemas, API contracts, operational thresholds and capability configurations remain outstanding until their applicable decision gates.
-
-Additional dependencies discovered during requirement-level verification must be resolved before dependent implementation begins.
+| Governing reference | Approval or prerequisite | Affected work / timing |
+| --- | --- | --- |
+| PRD 12.2; TD 17.2 | Implementation plan and repository instructions | M0 implementation |
+| TD 16.3 | Hosting eligibility and topology | Dependent infrastructure commitments |
+| TD 10.1 | Authentication mechanism and complete session contract | M1-T01B and dependent identity implementation |
+| TD 5.2–5.3 | Persistent task processing library and execution/state/recovery contracts | M2-T01B and dependent workflow implementation |
+| TD 3–4; 17.2 | Physical data models, invariants, state transitions, API contracts and planned verification cases | Corresponding domain implementation |
+| TD 10.2 | Authorization rules | Protected operation implementation |
+| TD 6.2 | AI role instructions and workflow contracts | Applicable AI implementation |
+| TD 2.3; 11.5 | Provider terms, privacy conditions and pricing | Provider adoption |
+| TD 8.1 | Content formats | Content management implementation |
+| TD 9.1–9.2 | Trusted assessment mechanism | Trusted assessment implementation |
+| TD 9.1 | Verified execution isolation | Untrusted learner code execution |
+| TD 9.4–9.6 | Baseline assessment materials and applicable verification foundations | Dependent admissions assessment activation |
+| PRD 8.11 | Approved academic content and assessment specifications | Dependent academic activation |
+| PRD 6.2 | Inactivity and intervention thresholds | Applicable automation activation |
+| PRD 6.2 | Repeated-failure escalation and intervention frequency | Applicable automation activation |
+| PRD 11 | Support response commitments | Pilot launch |
+| TD 15.5 | Performance measurement conditions | Performance verification |
+| TD 11.4 | Privacy and retention policies | Applicable production processing and pilot launch |
+| TD 14.1–14.4 | AI release evaluations | Applicable capability activation |
+| TD 14.5–14.8 | Actual operating cost projections | Paid commitments and pilot launch |
+| PRD 11; TD 12.5 | Tuition, currencies and installment schedules | Dependent commercial payment implementation |
+| PRD 11; TD 12.5 | Refund, grace-period and financial restriction policies | Dependent commercial payment implementation |
+| PRD 10.8 | Commercial availability, recovery and support commitments | Commercial launch |
+| PRD 11; TD 8.5 | Credential name, issuer and verification privacy | Dependent certification implementation |
+| PRD 11; TD 8.5 | Financial conditions for credential issuance | Applicable credential issuance |
+| PRD 11; TD 8.5 | Graduate access and support policies | Graduation |
+| PRD 11; TD 18.1 | Approved governing baselines, academic policy extracts, consolidated mappings and P+ pilot slices | Implementation plan approval |
+| PRD 11; TD 18.1 | Enrollment opportunity identity, reapplication and independent access/deferral matrix | Affected admissions/enrollment implementation |
+| PRD 11; TD 18.1 | Attempt lifecycle, resubmission, prior competence, automatic vs human decisions, academic correction and dependent progression | Affected assessment/progression implementation |
+| PRD 11; TD 18.1 | Review independence and publication/approval authority matrix | Affected publication and consequential review implementation |
+| PRD 11; TD 18.1 | Notification event identity, recipients and essential/optional rules | Notification workflow implementation |
+| PRD 11; TD 18.1 | Storage/email providers and artifact lifecycle contracts | Dependent integration implementation |
+| PRD 11; TD 18.1 | Trusted execution threat model, provider acceptance and runtime profiles | Dependent trusted assessment implementation; actual isolation evidence before untrusted execution |
+| PRD 11; TD 18.1 | Retry, timeout, concurrency, idempotency, external intent and reconciliation contracts | Corresponding operation implementation or approved bounded provider evaluation |
+| PRD 11; TD 18.1 | Model configuration, fallback, evaluation datasets and thresholds | Applicable capability implementation or activation as required by governing design |
+| PRD 11; TD 18.1 | Payment provider, allocation, mismatch, reversal and access rules | Dependent commercial payment implementation |
+| PRD 11; TD 18.1 | Pilot evaluation method and commercial decision criteria | M9-T10 acceptance and pilot launch (established by PE-T01) |
 
 ## 12. Requirements Traceability
 
-The working traceability register is version 0.3 and contains 459 requirement identifiers.
-
-Individual architectural coverage verification has been deferred by approval. This does not waive any requirement.
-
-Traceability must distinguish four independent dimensions:
-
-| Dimension | Meaning |
-|---|---|
-| Design coverage | Requirement addressed by applicable technical design provisions |
-| Task mapping | Requirement assigned to applicable implementation work |
-| Implementation | Required functionality implemented |
-| Verification | Actual acceptance evidence recorded |
+The owner approved the revised traceability register v0.4 and all 39 P+ pilot boundaries recorded in Section 3 of the register. Preliminary baseline reconciliation for M0-T01 is complete. It confirmed all 459 identifiers and release classifications, checked the design and task references, and resolved the identified mapping and unnumbered-obligation gaps. This record closes the preliminary planning items identified in TD Section 18.3. Task-level coverage, implementation and verification are tracked separately under Sections 12.1 and 12.2.
 
 ### 12.1 Before Implementation
 
-For each task:
-
-1. Identify applicable requirement identifiers.
-2. Verify requirement text against the approved PRD.
-3. Confirm applicable Technical Design provisions.
-4. Validate implementation task mappings.
-5. Establish applicable acceptance criteria and expected evidence.
-6. Resolve architectural gaps and dependencies.
-7. Obtain approval for material changes.
-
-Consider unnumbered obligations in the governing documents alongside numbered requirements.
-
-Candidate design references and task mappings in the working register must not be treated as independently verified coverage.
+Confirm applicable mappings, approved slice, detailed contracts, decisions and verification cases before dependent tasks. Physical schemas and executable tests may be resolved incrementally.
 
 ### 12.2 After Implementation
 
-Update applicable register entries with:
-
-- Confirmed design coverage.
-- Validated implementation task mappings.
-- Actual implementation status.
-- Verification results and evidence references.
-- Remaining gaps or dependencies.
-
-Completion of an associated implementation task does not automatically establish that every mapped requirement is satisfied.
-
-Requirements spanning multiple tasks remain incomplete until all applicable conditions are satisfied.
+Record independent design, task mapping, implementation and verification status and actual evidence in the register. Parent task completion alone does not establish requirement satisfaction.
 
 ### 12.3 Register Certification
 
-Certify the register as v1.0 once individual planning coverage and implementation mappings have been verified.
-
-Implementation and actual verification status remain separate from planning coverage.
-
-No further standalone requirements audit is required before beginning implementation. Task-level coverage verification remains mandatory.
+Approve planning coverage as v1.0 only after reconciliation; actual implementation and verification remain separate. No further general planning audit is required unless a material gap is discovered.
 
 ## 13. Development Environments
 
 | Environment | Purpose |
-|---|---|
+| --- | --- |
 | Development | Local implementation and verification |
 | Test | Automated verification using isolated synthetic data |
 | Staging | Incremental deployment and milestone acceptance |
@@ -761,49 +643,11 @@ Shared infrastructure is acceptable only where applicable security, isolation, r
 
 ## 14. Testing and Quality Assurance
 
-Testing follows the approved Technical Design.
-
-Applicable verification includes:
-
-- Backend unit and integration tests.
-- PostgreSQL persistence and migration tests.
-- Frontend component and interaction tests.
-- End-to-end workflow tests.
-- API contract verification.
-- Authorization and security tests.
-- Failure, concurrency and recovery tests.
-- Academic content and assessment QA.
-- AI capability evaluations.
-- Accessibility and performance verification.
-- Deployment and operational verification.
-
-Verification must be risk-based and proportionate to the implemented capability.
-
-Successful tests should not be repeated unnecessarily without relevant changes, dependency effects or regression requirements.
-
-Baseline usability, accessibility, responsiveness, security and reliability must be maintained throughout implementation.
-
-Integrated audits supplement rather than replace task-level verification.
+Apply TD 15 and SKILL.md risk-based verification. Use actual PostgreSQL concurrent transactions, failure injection, provider acceptance, isolation and actual-model evaluation where applicable; mocks cannot replace required real evidence. Maintain baseline usability, accessibility, security and reliability. Integrated audits supplement task verification; avoid unnecessary repetition.
 
 ### 14.1 Pilot Service Objectives
 
-| Metric | Target |
-|---|---|
-| Concurrent active learners | 10 |
-| Monthly core availability | 99% |
-| Routine API latency | p95 no greater than 1 second |
-| Essential page loading | No greater than 3 seconds under defined conditions |
-| Asynchronous acknowledgement | No greater than 2 seconds |
-| Recovery time objective | No greater than 24 hours |
-| Recovery point objective | No greater than 24 hours |
-| Backup frequency | Daily |
-| Additional monthly operating budget | No greater than $10 |
-
-These are verification targets, not demonstrated performance guarantees.
-
-Measurement conditions must be approved before performance verification.
-
-External dependency failures must be distinguished from core application availability.
+Use TD 13.1 and 15.5 targets and approved measurement conditions for M9-T05; distinguish external dependency failures from core availability.
 
 ## 15. Continuous Integration and Deployment
 
@@ -834,7 +678,7 @@ Application deployment does not automatically authorize academic publication, AI
 
 ### 15.2 Operational Recovery
 
-Basic monitoring, backups and recovery procedures begin during M0.
+Basic monitoring, protected off-server backups and recovery arrangements must be verified before persistent hosted data is introduced during M0.
 
 Workflow-specific monitoring and recovery are introduced during M2.
 
@@ -867,7 +711,7 @@ Logically related changes may be committed together where appropriate, provided 
 
 A milestone is complete when:
 
-- All required tasks and dependent increments are complete.
+- All tasks and dependent increments required for the approved milestone slice are complete; later parent-task scope remains open.
 - Applicable requirement mappings and acceptance conditions are verified.
 - Applicable integration and regression checks pass.
 - CI checks pass.
@@ -887,73 +731,11 @@ Unresolved critical defects and unmet mandatory release conditions prevent relea
 
 ## 17. Implementation Reporting
 
-Coding agents must provide concise implementation reports.
-
-    ## Task
-    Task ID and title
-
-    ## Status
-    Completed / Blocked / Partially completed
-
-    ## Implemented
-    Actual changes made.
-
-    ## Verification
-    Commands executed and actual results.
-
-    ## Outstanding
-    Unresolved issues or None.
-
-    ## Assumptions
-    Explicit assumptions or None.
-
-Reports must distinguish actual execution results from proposed checks and unverified claims.
-
-Agents must not repeat governing documents or unnecessarily reproduce implementation details already available in the repository.
-
-Material assumptions, architectural changes, scope expansion and unnecessary dependencies require approval before implementation.
+Use the concise report format in AGENTS.md, including actual verification results, outstanding issues and explicit assumptions or None. Do not claim unverified completion.
 
 ## 18. Repository Organization
 
-Use the approved monorepo structure.
-
-    program-platform/
-    ├── apps/
-    │   ├── web/
-    │   └── backend/
-    ├── curriculum/
-    │   ├── manifests/
-    │   ├── modules/
-    │   ├── assessments/
-    │   ├── simulations/
-    │   └── engagements/
-    ├── evaluations/
-    ├── docs/
-    │   ├── discovery-and-feasibility.md
-    │   ├── program-design.md
-    │   ├── prd.md
-    │   ├── technical-design.md
-    │   ├── requirements-traceability.md
-    │   ├── implementation-plan.md
-    │   ├── adr/
-    │   └── runbooks/
-    ├── infrastructure/
-    ├── skills/
-    ├── .github/
-    │   └── workflows/
-    ├── AGENTS.md
-    ├── README.md
-    ├── compose.yaml
-    ├── .env.example
-    └── .gitignore
-
-Directories and configuration files must be introduced when required.
-
-AI capability instructions and contracts reside within applicable backend modules.
-
-Evaluation datasets, hidden assessment materials and other restricted artifacts must remain appropriately protected.
-
-AGENTS.md defines repository-specific instructions. The reusable development skill defines the approved implementation workflow.
+Use the approved monorepo structure in README.md and TD 17.1. Introduce directories when needed; keep capability contracts in applicable backend modules and protect restricted evaluation and assessment artifacts.
 
 ## 19. Scope and Change Management
 
@@ -975,21 +757,11 @@ Avoid duplicating authoritative information across documents.
 
 Conduct a controlled four-week pilot with 5–10 selected learners after M9 readiness approval and explicit launch authorization.
 
-Evaluate:
-
-- Educational effectiveness.
-- Assessment integrity.
-- AI capability quality.
-- Learner experience.
-- Operational workload.
-- Reliability and recovery.
-- Actual operating costs.
-
-Use verified pilot findings to prioritize improvements and commercial readiness.
+Execute PE-T01 through PE-T05 at their defined gates. Use verified academic, learner, workload, reliability, cost and commercial-interest evidence to prioritize improvements and decide whether limited paid enrollment should be considered. Record unresolved risks and owner decision. Positive feedback or free participation does not establish purchasing demand.
 
 ### 20.2 Commercial Launch
 
-Proceed after applicable pilot findings are addressed, commercial requirements are satisfied, at least 16 weeks of curriculum are validated and commercial launch is explicitly authorized.
+Proceed after PE-T05, applicable pilot findings are addressed, COM-01 through COM-11 are satisfied, at least 16 weeks of curriculum are validated and commercial launch is explicitly authorized.
 
 Required commercial capabilities must not be deferred merely because their implementation tasks belong to a later milestone.
 
@@ -1007,20 +779,8 @@ Academic eligibility and applicable financial issuance conditions must remain di
 
 ## 21. Implementation Authorization
 
-Approval of this implementation plan closes Phase 4.
+Phases 0–5 were previously completed, and the PRD and TD v1.3 corrections are approved. With the baseline reconciliation and owner approval of the P+ boundaries recorded in Section 12, Phase 6 task M0-T01 is ready for its own task authorization. Resolve remaining decisions at their applicable gates. Other implementation, external infrastructure provisioning and production release require their applicable authorizations under Sections 11 and 20.
 
-Phase 5 establishes:
+## 22. Assumptions and limitations
 
-- P5-T01: Repository-specific AGENTS.md.
-- P5-T02: Reusable development SKILL.md.
-- P5-T03: Initial README.md.
-
-Phase 6 begins with M0-T01 after Phase 5 approval.
-
-Outstanding technical selections and individual requirement coverage checks must be resolved through their applicable dependency gates rather than another general planning phase.
-
-Approval of this plan does not authorize paid infrastructure, public launch, real learner enrollment or activation of unverified capabilities.
-
-## 22. Assumptions
-
-None.
+No new business or academic policies are assumed. Discovery and Feasibility v1.1 and Program Design v1.1 were reviewed during baseline reconciliation. Provider candidates, detailed academic allocations and task contracts remain subject to their applicable gates. No provider terms, actual costs, execution isolation, software implementation or test results have been verified through this planning revision. The earlier claimed deferral of architectural coverage is not independently established and is not used as an approval shortcut.

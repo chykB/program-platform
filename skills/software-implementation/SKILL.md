@@ -71,6 +71,14 @@ Where requirements and traceability records exist:
 - Identify unresolved dependencies and architectural gaps.
 
 Do not treat candidate mappings as verified coverage.
+Confirm that applicable preliminary planning and release scope
+approvals are complete.
+
+Resolve detailed contracts and planned verification assertions
+before their dependent implementation.
+
+For progressive implementation, identify the authorized increment,
+applicable acceptance criteria and remaining parent task scope.
 
 Resolve material conflicts and obtain approval for consequential
 changes before dependent implementation.
@@ -249,7 +257,13 @@ Follow repository-specific definitions of done.
 Distinguish implementation completion, milestone acceptance
 and release authorization.
 
-Do not report partially completed or unverified work as complete.
+An authorized increment may be completed independently when its
+applicable acceptance criteria and verification conditions are met.
+
+Record completed increments, supporting evidence and remaining scope.
+
+Do not report partially completed parent tasks or unverified work
+as complete.
 
 Stop at the boundary of the authorized task or work package.
 

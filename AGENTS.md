@@ -15,12 +15,12 @@ integrity, security, maintainability and affordability.
 
 Use the following approved documents:
 
-- `docs/discovery-and-feasibility.md`: Business direction and constraints.
-- `docs/program-design.md`: Academic structure and educational standards.
-- `docs/prd.md`: Product requirements.
-- `docs/technical-design.md`: Architecture and technical decisions.
-- `docs/implementation-plan.md`: Tasks, dependencies and acceptance criteria.
-- `docs/requirements-traceability.md`: Requirement mappings and evidence.
+- `docs/discovery-and-feasibility.md` (v1.1): Business direction and constraints.
+- `docs/program-design.md` (v1.1): Academic structure and educational standards.
+- `docs/prd.md` (v1.3): Product requirements.
+- `docs/technical-design.md` (v1.3): Architecture and technical decisions.
+- `docs/implementation-plan.md` (v1.1): Tasks, dependencies and acceptance criteria.
+- `docs/requirements-traceability.md` (v0.4): Requirement mappings and evidence.
 
 Read the sections relevant to the assigned task. Avoid unnecessarily
 loading entire documents.
@@ -218,17 +218,20 @@ Do not weaken tests or acceptance criteria to obtain passing results.
 Report only verification results that were actually observed.
 Explicitly report checks that could not be completed.
 
-The working traceability register contains candidate design references
-and task mappings, not certified coverage.
+Owner approval of the traceability register does not establish
+implementation completion or successful verification.
 
-Before implementation, identify applicable requirements, including
-missing or incorrect mappings and relevant unnumbered obligations.
+Before implementation begins, confirm preliminary requirement
+coverage, task mappings, approved P+ boundaries and resolution
+of material planning gaps.
 
-Verify applicable architectural coverage, dependencies and expected
-acceptance evidence.
+Before each dependent task, validate applicable requirements,
+unnumbered obligations, architectural coverage, detailed contracts,
+dependencies and planned verification assertions.
 
-Update affected register entries with actual implementation status
-and verification evidence.
+Update affected register entries with confirmed design coverage,
+validated task mappings, actual implementation status and
+verification evidence.
 
 Keep design coverage, task mapping, implementation and verification
 status distinct.
@@ -281,6 +284,12 @@ authorization.
 
 Milestone closure requires applicable CI checks, staging deployment,
 deployed verification and explicit owner approval.
+
+A milestone may close its approved release scope while progressive
+portions of parent tasks remain outstanding.
+
+Retain original task identifiers and record completed increments,
+acceptance evidence and remaining scope.
 
 Do not report partially completed increments as completed parent tasks.
 
