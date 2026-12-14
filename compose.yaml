@@ -1,0 +1,64 @@
+name: program-platform
+
+services:
+  db:
+    build:
+      context: .
+      dockerfile: infrastructure/postgres/Dockerfile
+    environment:
+      POSTGRES_DB: program_platform
+      POSTGRES_PASSWORD: ${PROGRAM_PLATFORM_DB_ADMIN_PASSWORD:?Set PROGRAM_PLATFORM_DB_ADMIN_PASSWORD}
+      PROGRAM_PLATFORM_DB_APP_PASSWORD: ${PROGRAM_PLATFORM_DB_APP_PASSWORD:?Set PROGRAM_PLATFORM_DB_APP_PASSWORD}
+      PROGRAM_PLATFORM_DB_MIGRATION_PASSWORD: ${PROGRAM_PLATFORM_DB_MIGRATION_PASSWORD:?Set PROGRAM_PLATFORM_DB_MIGRATION_PASSWORD}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-q", "-h", "127.0.0.1", "-U", "postgres", "-d", "program_platform"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  api:
+    image: ${COMPOSE_PROJECT_NAME:-program-platform}-api
+    build:
+      context: .
+      dockerfile: apps/backend/Dockerfile
+    environment:
+      PROGRAM_PLATFORM_ENVIRONMENT: development
+      PROGRAM_PLATFORM_DATABASE_URL: postgresql+psycopg://program_platform_app:${PROGRAM_PLATFORM_DB_APP_PASSWORD:?Set PROGRAM_PLATFORM_DB_APP_PASSWORD}@db:5432/program_platform
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${PROGRAM_PLATFORM_API_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health/ready', timeout=2).close()"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    ports:
+      - "127.0.0.1:${PROGRAM_PLATFORM_WEB_PORT:-3000}:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    profiles: [tools]
+    image: ${COMPOSE_PROJECT_NAME:-program-platform}-api
+    pull_policy: never
+    environment:
+      PROGRAM_PLATFORM_MIGRATION_DATABASE_URL: postgresql+psycopg://program_platform_migrator:${PROGRAM_PLATFORM_DB_MIGRATION_PASSWORD:?Set PROGRAM_PLATFORM_DB_MIGRATION_PASSWORD}@db:5432/program_platform
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["alembic", "-c", "/app/alembic.ini", "upgrade", "head"]
+
+volumes:
+  postgres-data:

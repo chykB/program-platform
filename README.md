@@ -232,6 +232,32 @@ are installed outside `/usr/lib/postgresql/16/bin`.
 uv run --project apps/backend --no-sync pytest apps/backend/tests/test_postgres.py
 ```
 
+### Local Docker Compose
+
+Use the existing Linux Docker engine and Compose from the repository root.
+On Windows, use `docker.exe compose` in PowerShell if the Docker CLI is
+available there. Copy `.env.example` to the ignored `.env` file (use `cp`
+in Bash or `Copy-Item` in PowerShell) and fill the three password fields
+with distinct random hexadecimal values. These settings are for local
+development. Keep `.env` out of version control.
+
+```bash
+docker compose up --build --wait
+docker compose run --rm migrate
+```
+
+Open the web app at `http://127.0.0.1:3000` and check API readiness at
+`http://127.0.0.1:8000/health/ready`. Set the ports in `.env` if either
+default is in use. PostgreSQL is reachable on the Compose network. Its
+credentials are initialized when the project volume is first created.
+Keep the same credentials when reusing the volume. The API uses a
+dedicated runtime role, and the separate migration command uses a schema
+owner role.
+
+Run `docker compose down` to stop the stack and preserve its data. Use a
+distinct Compose project name (`-p`) and separate local credentials and
+ports for disposable verification.
+
 ## Development Workflow
 
 Development follows the approved Implementation Plan.
