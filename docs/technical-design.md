@@ -90,7 +90,7 @@ External providers deliver specialized capabilities but do not independently det
 | AI integration                | Direct provider SDKs behind a shared gateway                                 |
 | Stateful AI reasoning         | Ordinary application control flow; LangGraph only after demonstrated need    |
 | Knowledge retrieval           | Structured queries and lexical search; pgvector only after demonstrated need |
-| Tool interoperability         | Typed internal tools; MCP only for a justified interoperability requirement  |
+| Tool interoperability         | Typed internal tools and a thin MCP adapter for the approved learning interoperability scope  |
 | Curriculum source             | Markdown, controlled MDX and structured manifests                            |
 | Simulations                   | React and TypeScript                                                         |
 | Python package management     | uv                                                                           |
@@ -121,7 +121,7 @@ The educational technology stack remains separately defined in the program desig
 
 Candidates require verification of technical compatibility, security, privacy, usage conditions, reliability and cost before selection.
 
-Bounded, approved nonproduction feasibility tasks may precede selection, including authentication, task processing, storage and isolated execution evaluations. Use a short, time-boxed compatibility and safety evaluation for each needed candidate. Record the selected component, alternatives rejected, version, provider terms, operational constraints, expected cost and test evidence in an approved ADR before dependent implementation. Use the existing modular monolith and one persistent worker; no separate agent deployment is required. LangGraph, MCP and pgvector are not pilot dependencies unless a named capability and evaluated requirement justify them. Ordinary typed functions and structured/lexical queries are the baseline. Do not install optional infrastructure merely because it appears in the stack table.
+Bounded, approved nonproduction feasibility tasks may precede selection, including authentication, task processing, storage and isolated execution evaluations. Use a short, time-boxed compatibility and safety evaluation for each needed candidate. Record the selected component, alternatives rejected, version, provider terms, operational constraints, expected cost and test evidence in an approved ADR before dependent implementation. Use the existing modular monolith and one persistent worker; no separate agent deployment is required. The MCP adapter and one fully verified external learning integration are pilot dependencies under PRD FR-LWS-05. Individual clients and activation remain subject to verification under Section 4.6. LangGraph and pgvector remain conditional on demonstrated need. Ordinary typed functions and structured/lexical queries are the baseline. Do not install optional infrastructure merely because it appears in the stack table.
 
 ### 2.4 Architectural exclusions
 
@@ -426,6 +426,16 @@ Professional engineering activities primarily target ordinary laptops, while ess
 
 A comprehensive offline synchronization system is not an initial requirement.
 
+### 4.6 External learning interface
+
+The web experience remains complete without an external AI account or paid subscription. FastAPI domain services and their versioned REST/OpenAPI contracts remain authoritative. Use a thin MCP adapter in the existing application, with typed tool contracts that invoke the same authorized operations as the web. Use the existing workflow and AI execution infrastructure where applicable. There is one platform identity, academic record store and source of policy.
+
+Use Codex as the first technical integration candidate and Claude as the first conversational learning candidate. ChatGPT and Claude Code remain additional candidates. Verify each selected client's transport and protocol support, delegated authentication, tool and consent behavior, accessibility, provider terms, retention and permitted data, quotas and actual costs. For remote access, verify Streamable HTTP and client-compatible delegated authorization through the approved platform identity arrangement. Bind short-lived credentials to the service audience and narrow scopes; enforce expiry, revocation and current enrollment, role, resource and assistance checks per operation. Keep credentials server-side where applicable and separate from browser sessions. Approve the detailed identity and client contract under Section 18.1.
+
+Tools expose approved learning context, permitted tutoring and hints, mentor and stakeholder interactions, simulation and engineering actions, learner-confirmed evidence, authorized verified feedback, competency, progress and remediation. Use versioned schemas, bounded inputs/outputs and execution, and server-side result validation. Persist activity identity, published version, context and permitted transitions in authoritative records. Resume from those records across clients. A client transcript or session is neither an academic record nor proof of authority. Treat client context and tool results as untrusted until validated. Minimize data, audit attributable protected actions, and keep credentials, hidden tests and sensitive evidence out of external model context.
+
+Before invoking the existing submission workflow, validate confirmation from an approved learner interaction, bound to the learner, exact evidence and attempt. A client or model assertion alone does not establish learner confirmation. Apply idempotency, stale-version and concurrent-write checks, provenance, artifact validation and independent verification. External feedback is limited to authorized published results. Keep formal independent assessments, consequential academic decisions, appeals and human defenses within approved controlled environments. Do not expose commands that independently award grades, verify competence or authorize progression. Enforce Section 9.9 in all contexts. Record safe web fallback when a connector is unavailable, suspended or revoked.
+
 ## 5. Persistent workflow orchestration
 
 ### 5.1 Execution model
@@ -621,7 +631,7 @@ All requested operations are subject to the authorization model in Section 10.
 
 AI capabilities must not receive unrestricted SQL, shell, filesystem or network access.
 
-MCP adoption follows Section 2.3.
+The MCP adapter uses the controlled operations, boundaries and verification in Section 4.6. It has no independent tool authority.
 
 ## 7. Context engineering and knowledge management
 
@@ -778,7 +788,7 @@ Learner environment readiness must be supported through version requirements, se
 
 Local readiness reports do not independently establish engineering competency.
 
-No paid learner AI subscription or specialized GPU is required.
+The complete web learning route requires no external AI account, paid AI subscription or specialized GPU. External learning interfaces are optional for an individual learner.
 
 The platform will not initially build a proprietary cloud IDE.
 
@@ -1518,14 +1528,15 @@ Baseline network, workload and measurement conditions must be documented.
 | ----------- | ----------------------------------------------- |
 | Development | Local implementation and debugging              |
 | Testing     | Isolated automated verification                 |
-| Staging     | Deployed integration and release verification   |
+| Hosted development preview | Authenticated, synthetic-only deployment of the continuing application; no staging or release authority |
+| Staging     | Governed deployed integration and release verification |
 | Production  | Authorized educational and operational delivery |
 
 Environments require appropriately separated credentials, databases, storage and integration configuration.
 
 Tests must never connect to production databases.
 
-Staging must not send unintended communications or produce real financial effects.
+Staging must not send unintended communications or produce real financial effects. The hosted development preview must use separate credentials, data, integrations and deployment controls; deny unauthorized direct application access, keep runtime secrets out of source/artifacts/browser payloads, and disable real notifications and financial or learner-facing effects. Evaluate $0 quota enforcement and isolate any public endpoints. Application-layer origin authentication and verified TLS do not establish private network access for staging.
 
 ### 16.2 Local infrastructure
 
@@ -1541,13 +1552,13 @@ Configuration must fail closed when required settings are missing or unsafe.
 
 Production requires a Next.js runtime, FastAPI runtime, persistent worker, PostgreSQL, private artifact storage, independent assessment execution, approved integrations, HTTPS, monitoring and recoverable backups.
 
-Use the approved free-first strategy: evaluate Oracle Always Free as the initial hosting candidate, then the approved alternative path if unavailable; paid infrastructure requires explicit owner approval. Managed services and a small VPS remain conditional alternatives.
+Oracle Cloud is permanently rejected. Local development retains Docker Compose. Development and governed staging hosting must cost $0/month, with no paid plans or temporary trial credits. Evaluate Cloudflare Workers, Render Free and Neon Free for the continuing synthetic hosted development preview only. Verify account eligibility and $0 billing stops before separate provisioning approval. Approve the access, isolation and runtime controls to be tested, then verify them on the deployed preview before routine use. The public Render origin, public Neon endpoint and unverified independent recovery prevent accepting this topology as governed staging. Evaluate a separate governed-staging topology with infrastructure-level access restrictions. Governed staging and production require private PostgreSQL connectivity without direct public exposure. Security, privacy, reliability, backup and recovery requirements remain binding.
 
-Infrastructure selection must verify persistent execution, compatibility, security, privacy, recovery, usage conditions, maintenance workload and projected expenses.
+Infrastructure selection must verify compatibility, security, privacy, recovery, usage conditions, maintenance workload and projected expenses. Select worker infrastructure in M2-T01A and deploy it under M2-T04 before activating dependent functionality. Verify durable execution and scheduling independent of browser traffic at that gate. Backups and monitoring required earlier must operate without the application worker.
 
 No provider purchase or subscription is authorized by this document.
 
-Before introducing persistent hosted data, establish basic monitoring, off-server backups and documented recovery procedures; demonstrate comprehensive restoration before pilot release under Section 13.4. Before dependent deployment, approve a concrete topology and itemized monthly cost/quotas covering persistent worker, frontend/backend, database, private storage, isolated verification, AI, email, backups and monitoring. Verify that worker and scheduler continue without browser traffic, services do not silently suspend required processing, staging isolation is adequate, and actual provider terms permit use. Prefer the simplest topology satisfying availability, recovery and isolation. A small VPS may host app processes if resource and security tests pass; never execute hostile learner code there. Do not purchase infrastructure based on estimates alone. If no safe topology meets $10, escalate the budget/scope decision instead of weakening requirements.
+Before introducing persistent hosted data, establish basic monitoring, off-server backups and documented recovery procedures; demonstrate comprehensive restoration before pilot release under Section 13.4. Approve a concrete topology and itemized costs and quotas for the capabilities it enables before initial provisioning or first use of an existing environment, and before material topology changes. Routine deployments within the approved topology and deployment process require only the applicable deployment authorization. Cover frontend/backend, database, private storage, isolated verification, AI, email, backups, monitoring and the worker at their respective gates. Verify that worker and scheduler continue without browser traffic, services do not silently suspend required processing, staging isolation is adequate, and actual provider terms permit use. Prefer the simplest topology satisfying availability, recovery and isolation. A small VPS may host app processes if resource and security tests pass; never execute hostile learner code there. Do not purchase infrastructure based on estimates alone. If no compliant $0 governed-staging topology is verified, keep staging acceptance blocked and escalate the decision. The separate approved MVP operating budget remains applicable outside the $0 development and staging hosting constraint.
 
 ### 16.4 Packaging
 
@@ -1695,7 +1706,7 @@ Release scope remains governed by the PRD and program design.
 Technical release approval requires recorded evidence of:
 
 - Required educational and assessment readiness.
-- Essential end-to-end journey verification.
+- Essential end-to-end journey verification, including the complete web route without an external AI account and full deployed FR-LWS-05 coverage in at least one approved external client. Verify shared state, permissions, academic restrictions, failure recovery and the absence of unauthorized effects across interfaces.
 - Authorization and cross-learner isolation.
 - Assessment execution isolation and result integrity.
 - Applicable AI evaluation and academic calibration.
@@ -1730,7 +1741,10 @@ Commercial and progressive releases must satisfy their corresponding governing r
 | Embedding and retrieval configuration                     | Before semantic-dependent capability release           |
 | Storage and email providers                               | Before dependent integration                       |
 | Payment provider                                          | Before commercial payment implementation               |
-| Production hosting topology                               | Before dependent deployment                            |
+| Production hosting topology                               | Before initial provisioning or first use of an existing environment, and before material topology changes |
+| Hosted development preview and governed staging topology  | Separate approval before initial provisioning or first use of an existing environment, and before material topology changes. Verify $0 controls and applicable boundaries. Routine deployments follow the approved process and retain applicable deployment authorization. |
+| Persistent worker infrastructure                          | Select under M2-T01A and verify deployed behavior under M2-T04 before dependent activation |
+| External learning interface, delegated authorization and data contract | Compatibility and approval before activation; full FR-LWS-05 verification before the pilot |
 | Monitoring and backup mechanisms                          | Before persistent hosted data; comprehensive restore before pilot |
 | Retention periods and legal bases                         | Before applicable production processing                |
 | Retry, timeout and concurrency settings                   | Before corresponding operation activation              |

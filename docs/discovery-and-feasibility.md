@@ -40,7 +40,7 @@ Accessibility considerations include:
 - Support for ordinary development laptops without mandatory specialized hardware.
 - Asynchronous, low-bandwidth learning experiences.
 - Downloadable and text-based resources where practical.
-- No mandatory paid AI subscription for achieving core learning outcomes.
+- Complete program delivery through the web platform without an external AI account or paid subscription.
 
 Detailed admission criteria and accessibility requirements remain subject to program design and implementation validation.
 
@@ -171,6 +171,8 @@ Deterministic services enforce authoritative academic, financial, authorization 
 
 The supporting platform adopts a modular monolith with persistent event-driven workflow orchestration and a provider-independent AI execution layer.
 
+The platform is API-first and MCP-enabled. Its own web interface supports independent completion of the program. Approved external AI interfaces provide additional ways to learn and practice through the same authoritative backend. The initial MVP must verify the pilot learning capability set in PRD §4.2 through at least one external interface before learner release. External use is optional for each learner. Platform records and academic authority apply across interfaces.
+
 The following architectural decisions apply from the initial implementation:
 
 | Area | Approved direction |
@@ -249,6 +251,8 @@ Available resources include existing Codex access, OpenAI API access and potenti
 
 The maximum additional monthly MVP operating budget is **$10**, covering additional API consumption, hosting, database services and other recurring MVP services.
 
+Development and staging hosting must remain at $0/month without paid plans or temporary trial credits. A restricted hosted development preview uses synthetic data only and has no staging or learner-release authority.
+
 Existing subscriptions, personal internet, electricity and founder labor are excluded from this additional expenditure limit but must be considered when evaluating overall sustainability.
 
 New paid services and budget increases require founder approval.
@@ -286,6 +290,7 @@ The pilot will evaluate:
 - AI consumption and infrastructure costs.
 - Founder workload and curriculum production capacity.
 - Perceived value and willingness to pay.
+- Business reasoning, engineering judgment, practical transfer, knowledge retention, and continuity across interfaces. Measure accessibility, support workload and perceived value beyond standalone AI tutoring using the approved pilot method. The small cohort cannot establish causal superiority.
 
 Technical validation will occur during implementation and staging. Critical security and assessment integrity requirements must be satisfied before learners use affected capabilities.
 

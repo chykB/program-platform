@@ -123,7 +123,7 @@ Secondary technologies require conceptual understanding, comparison or bounded p
 
 Optional enrichment includes Kubernetes, infrastructure as code, fine-tuning, advanced distributed systems, specialized vector databases and additional frameworks.
 
-Technology versions and dependencies must be verified during content development. Essential activities must not require paid AI tools or specialized hardware.
+Technology versions and dependencies must be verified during content development. The complete program must be achievable through the platform web experience without an external AI account, paid AI subscription or specialized hardware. Essential activities must not require learners to purchase or pay to use AI tools. External AI tools, accounts and subscriptions are optional.
 
 ## 5. Curriculum Blueprint
 
@@ -337,6 +337,8 @@ Learners use lightweight browser simulations, focused exercises, local developme
 
 Content must support limited bandwidth, ordinary hardware, accessibility and interrupted connectivity.
 
+Design pilot activities for the independent web experience and, within the scope of PRD §4.2, for at least one verified external AI interface. Use shared activity versions, deliverables and evidence references so learners can resume in the web interface. Verify accessible alternatives and preserve the same objectives, assistance limits and evidence standards. External integration does not advance the timetable for teaching MCP in the curriculum.
+
 Established documentation and curated resources supplement original instructional content. Original production prioritizes distinctive scenarios, exercises, simulations and assessments.
 
 ## 8. Assessment and Progression
@@ -448,6 +450,8 @@ Numerical scores cannot compensate for failure to satisfy mandatory criteria.
 | A4 | Professional AI-assisted engineering with verification and ownership evidence |
 
 Learners disclose material AI assistance during major engagements.
+
+Assistance modes apply to all platform interfaces and tools. Formal independent assessments, consequential academic decisions, appeals and human defenses take place in approved controlled environments. External AI may support permitted practice and present authorized verified feedback. It cannot independently award grades, verify proficiency or authorize progression; external output and learner-confirmed submissions require the established verification procedures.
 
 Academic integrity is evaluated through repository history, technical explanations, independent modifications, supervised challenges and supporting evidence.
 
@@ -617,6 +621,8 @@ Monitor:
 Post-graduation employment, consulting and entrepreneurial outcomes may be tracked voluntarily.
 
 Material curriculum, assessment and competency changes require academic review, versioning and preservation of previously verified achievements.
+
+Use the four-week pilot to assess independent performance, business reasoning, practical application, engineering judgment and knowledge retention. Evaluate continuity and accessibility across interfaces without requiring learners to use an external account. Interpret observed competency and professional evidence within the pilot scope and sample size.
 
 ### Validation Status
 

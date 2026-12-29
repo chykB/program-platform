@@ -29,41 +29,31 @@ Deliver incrementally using AGENTS.md and the reusable development SKILL.md. Eng
 
 ## 4. Technology and Infrastructure
 
-Use the approved stack in TD Sections 2.2–2.3. Lock verified dependency versions. Authentication and task library selection remain gated; LangGraph, pgvector and MCP remain optional and require demonstrated need and approval.
+Use the approved stack in TD Sections 2.2–2.3. Lock verified dependency versions. Authentication and task library selection remain gated. The MCP adapter and one verified external interface are required for the MVP. Client approval and activation are gated under Sections 5 and 11. LangGraph and pgvector remain optional and require demonstrated need and approval.
 
 ### 4.1 Hosting Strategy
 
-Adopt a free-first infrastructure strategy.
+Oracle Cloud is permanently rejected. Retain the approved local Docker Compose stack. Evaluate Cloudflare Workers, Render Free and Neon Free for a continuing hosted development preview of the actual application on synthetic data only. Consider GitHub Actions within enforced free allowances. Keep the preview separate from governed staging and production.
 
-| Component | Preferred candidate |
+| Component | Candidate or decision gate |
 | --- | --- |
-| Application hosting | Oracle Cloud Always Free ARM VM |
-| Operating system | Ubuntu |
-| Frontend and backend | Docker Compose services |
-| Persistent worker | Independent process on the application VM |
-| PostgreSQL | Self-hosted on the application VM |
-| Artifact storage | Cloudflare R2 |
+| Local development | Existing Ubuntu and Docker Compose configuration |
+| Hosted development preview | Cloudflare Workers, Render Free and Neon Free under the hosting ADR |
+| Governed staging | Select a separate $0 topology after verifying infrastructure-level access restriction, private database access and recovery |
+| Persistent worker | Select under M2-T01A and deploy under M2-T04 before dependent activation |
+| Artifact storage | Cloudflare R2 remains a candidate, subject to applicable controls and cost gates |
 | Transactional email | Resend |
 | Assessment execution | GitHub-hosted runners, conditional on isolation verification |
 | AI inference | Approved OpenAI, Gemini and Groq configurations |
 | Monitoring | Suitable free-tier monitoring |
 
-Oracle Cloud is a proposed hosting preference, not an approved or verified deployment selection. Provisioning remains conditional on account eligibility, available capacity, applicable terms, ARM compatibility, persistent worker support, database and backup feasibility, security, capacity and projected total cost. A provider feasibility task may evaluate candidates before a selection is approved; do not provision production or incur charges without the applicable authorization.
-
-Only sustainable Always Free resources may be used for the initial hosting strategy. Temporary trial credits must not be treated as recurring infrastructure.
-
-If the preferred hosting option is unavailable or unsuitable, pause the affected infrastructure task and evaluate the approved fallback candidates:
-
-1. Google Cloud free compute.
-2. Affordable paid VPS.
-
-Paid infrastructure requires explicit approval.
+Verify account eligibility, provider terms, runtime compatibility, capacity, isolation, backup/recovery and binding billing controls. Record the approved topology before provisioning. Provider evaluation, preview acceptance and governed-staging acceptance are separate. The preview cannot authorize learner use or count as staging evidence.
 
 Untrusted learner code must execute outside the trusted application infrastructure.
 
 ### 4.2 Operating Budget
 
-The target hosting cost is $0 monthly where feasible.
+Development and staging hosting, including the hosted development preview, must cost $0/month without paid plans or temporary trial credits. The separate additional MVP operating budget does not authorize development or staging hosting expenditure.
 
 Total additional monthly operating expenditure must not exceed $10 without explicit approval.
 
@@ -86,9 +76,9 @@ Verify sustainable quotas and total costs; apply TD Sections 14.5–14.8 for res
 | M0-T03 | Scaffold FastAPI backend | API starts; configuration validation, health endpoints and initial tests work. |
 | M0-T04 | Configure PostgreSQL and Alembic | Database connectivity, isolated test database and migration execution verified. |
 | M0-T05 | Configure Docker and Compose | Application services run through reproducible container configuration; runtime secrets remain external to images. |
-| M0-T06 | Evaluate, approve, provision and secure hosting infrastructure | Record an approved topology decision before provisioning: eligibility, terms, ARM/runtime compatibility, persistent execution, capacity, network/storage, backups and itemized recurring costs; verify SSH, firewall, private database access and server security after provisioning. |
+| M0-T06 | Evaluate, approve, provision and secure hosting infrastructure | Approve the topology before provisioning: eligibility, terms, runtime compatibility, capacity, network/storage, backups and itemized costs. Preview: verify authenticated access, direct-origin denial of unauthorized application requests, synthetic-only isolation, runtime secret protection and $0 safeguards. Governed staging: verify infrastructure-level ingress restriction and private PostgreSQL access. After provisioning, verify SSH access controls, firewall rules and server hardening on self-managed hosts. On managed platforms, verify approved, testable controls that provide equivalent protection for each applicable check. Record separate acceptance and unresolved blockers. |
 | M0-T07 | Configure continuous integration | Applicable linting, type checking, tests, builds and initial security checks pass automatically. |
-| M0-T08 | Configure continuous deployment and deploy staging | Controlled deployment succeeds; HTTPS, restricted staging access, migrations and health checks verified. Before persistent hosted data, verify basic monitoring, protected off-server backups and recovery/rollback arrangements. |
+| M0-T08 | Configure continuous deployment and deploy staging | Controlled deployment succeeds; HTTPS, restricted staging access, migrations and health checks verified. Before persistent hosted data, verify basic monitoring, protected off-server backups and recovery/rollback arrangements. Any preview deployment is a separate synthetic-only increment with its own authorization, revision, smoke tests, migration and rollback evidence. Preview evidence does not close governed staging. |
 
 **Dependencies:** Approved implementation plan, repository instructions and reusable development skill.
 
@@ -98,10 +88,13 @@ Verify sustainable quotas and total costs; apply TD Sections 14.5–14.8 for res
 - Separate development, test and staging credentials and data.
 - Establish basic database backups with protected off-server storage.
 - Verify initial recovery and deployment rollback procedures.
-- Do not expose PostgreSQL directly to the public internet.
+- Require private PostgreSQL connectivity for governed staging and production. Do not expose their databases directly to the public internet.
+- The synthetic-only development preview requires separate owner approval before provisioning. If its database endpoint is public, verify TLS certificate and hostname validation, least-privilege database roles, server-side-only connectivity and isolated runtime credentials. Verify authenticated preview access, rejection of unauthorized direct API requests and $0 safeguards before routine use. Preview checks do not satisfy governed-staging acceptance.
 - Do not provision unnecessary paid resources.
 
-**Milestone closure:** Working staging application with verified frontend, backend and database connectivity, automated CI/CD and documented operational procedures.
+**Milestone closure:** Working governed-staging application with verified frontend, backend and database connectivity, automated CI/CD and documented operational procedures. M0-T06 and governed M0-T08 remain blocked while the required ingress boundary, private PostgreSQL and applicable independent backup/recovery are unverified. The preview does not close M0.
+
+**Independent work:** M0-T07 can proceed through local workflow authoring and checks. A hosted CI run requires the usual repository authorization, and its observed evidence is still required for task completion. M0-T06 preview evaluation may proceed in parallel. Preview deployment under M0-T08 requires approval, relevant M0-T06 controls and M0-T07 evidence. Local identity, curriculum, assessment and MCP increments may proceed at their own verified dependency gates. Neither preview nor local evidence waives required staging verification.
 
 ### M1. Identity, Authorization and Shared Foundations
 
@@ -109,7 +102,7 @@ Verify sustainable quotas and total costs; apply TD Sections 14.5–14.8 for res
 
 | Task | Implementation scope | Acceptance criteria |
 | --- | --- | --- |
-| M1-T01 | Select and integrate authentication solution in two gated stages | M1-T01A: approve single identity ownership, session validation across runtimes, expiry, revocation, suspension, recovery, MFA, cookie/CSRF/CORS and identity propagation contract. M1-T01B: integrate only the approved solution and verify independent backend identity checks; reject untrusted headers. |
+| M1-T01 | Select and integrate authentication solution in two gated stages | M1-T01A: approve single identity ownership, session validation across runtimes, expiry, revocation, suspension, recovery, MFA, cookie/CSRF/CORS and identity propagation contract. M1-T01B: integrate only the approved solution and verify independent backend identity checks; reject untrusted headers. Plan delegated MCP authorization against the same authoritative identity during M1-T01A. Keep vendor and activation decisions in M6-T12A. |
 | M1-T02 | Implement account lifecycle | Registration, email verification, login, logout, recovery, profile management, session revocation and suspension enforcement work. |
 | M1-T03 | Implement roles and authorization | Approved operation/resource permission matrix enforced by backend and scoped queries; revocation and independent access restrictions take effect; applicable approval checks use early M2 foundations. |
 | M1-T04 | Implement staff access and administrative security | Staff permissions, MFA, revocation, applicable confirmation and abuse controls verified; privileged operations audited using early M2-T07. |
@@ -131,10 +124,10 @@ Verify sustainable quotas and total costs; apply TD Sections 14.5–14.8 for res
 
 | Task | Implementation scope | Acceptance criteria |
 | --- | --- | --- |
-| M2-T01 | Select and integrate persistent task processing library in two gated stages | M2-T01A: evaluate and approve durable registration, atomic claiming, leases or equivalent ownership, scheduling, interruption recovery, bounded retries and graceful shutdown; M2-T01B: integrate approved library without duplicating authoritative business workflow state. |
+| M2-T01 | Select and integrate persistent task processing library in two gated stages | M2-T01A: evaluate and approve durable registration, atomic claiming, leases or equivalent ownership, scheduling, interruption recovery, bounded retries and graceful shutdown; M2-T01B: integrate approved library without duplicating authoritative business workflow state. Select the worker hosting topology during M2-T01A. |
 | M2-T02 | Implement domain events and transactional outbox | Domain changes and associated events persist atomically. |
 | M2-T03 | Implement workflow execution | Approved workflow/task states, transition guards, sequential/conditional/independent dependencies, schedules, missed-run behavior, cancellation and mandatory approvals verified; completion requires all mandatory tasks; authorized assignment, handoffs, validation, pause/resume, cancellation, blocked states and recovery are traceable. |
-| M2-T04 | Deploy persistent worker | Worker processes tasks independently of website traffic and recovers after restart. |
+| M2-T04 | Deploy persistent worker | Worker processes tasks independently of website traffic and recovers after restart. Verify approved capacity, quotas and costs before enabling worker-dependent functionality. |
 | M2-T05 | Implement idempotency and failure recovery | Atomic claims, ownership/fencing, stale-worker rejection, scoped idempotency keys and transaction/outbox constraints prevent duplicate effects; crash-after-dispatch and timeout tests verify reconciliation before consequential repetition. |
 | M2-T06 | Implement human approval mechanism | Reuse early M1 increment; records bind authorized human decisions to action, evidence, version, policy and validity; concurrent decisions allow one authoritative outcome, stale approvals fail, human-only decisions cannot be impersonated by AI; route pending requests and follow-up to authorized humans. |
 | M2-T07 | Establish audit infrastructure | Reuse early M1 increment; consequential and rejected protected actions are attributable, append-oriented, scoped and protected from ordinary modification. |
@@ -233,12 +226,24 @@ Reuse early M5 increments; assessment-bearing publication requires Section 10.1 
 | M6-T09 | Establish engineering environment guidance | Learners receive verified local tool setup, onboarding, troubleshooting and readiness instructions; local self-reports do not establish competency. |
 | M6-T10 | Implement learning accessibility requirements | Essential activities support accessible alternatives, resumable interaction, constrained connectivity, interruption messages and appropriate next steps. |
 | M6-T11 | Implement progressive engineering capabilities (E) | Before the applicable activities, provide approved brownfield resources, controlled enterprise services, deployment practice and operational evidence, client acceptance and handover; reuse M6-T06/T08 and M7 evidence mechanisms. Not required for pilot closure unless mandated by approved pilot scope. |
+| M6-T12 | Deliver the MVP external learning interface in gated increments (P) | M6-T12A–D below deliver FR-LWS-05 in the existing architecture. Verify the complete web cycle and the full listed pilot capability set in one approved external client before M9-T10. |
 
 **Dependencies:** M3 and M5; applicable assessment foundations, approved AI capability contracts, engagement specifications and simulation definitions.
 
 Apply Section 10.1 for competency and assistance prerequisites. Introduce professional communication, decision documentation, FR-DEV-01 and portfolio evidence in applicable pilot activities. M6-T11 remains progressive unless required by the approved pilot slice.
 
 **Milestone closure:** A learner completes approved learning activities, receives controlled AI assistance and participates in an individual simulated business engagement.
+
+**M6-T12 external interface increments**
+
+| Increment | Dependencies and acceptance evidence |
+| --- | --- |
+| M6-T12A — Client and contract feasibility | After the relevant M1-T01A identity decision, evaluate Codex first for technical integration and Claude first for conversational learning. ChatGPT and Claude Code remain candidates. Routine documentation research requires no separate authorization. Obtain applicable authorization for live compatibility tests and use synthetic data. Verify client transport, delegated identity, permission and consent interactions, accessibility, data processing and cost. Approve the client, tool allowlist, assistance boundaries and test contract before integration. |
+| M6-T12B — Read-only interoperability | Use M1-T01B/T03, pilot M5-T07/M6-T01 and the M7-T12 assistance contract. Verify authorized curriculum/pathway reads, request scoping, cross-learner denial, credential expiry and revocation, and continuity back to the web. This is an internal increment. |
+| M6-T12C — Interactive learning and practice | Add tutoring, mentoring, stakeholder interactions, guided exercises and permitted hints, simulations and engagement work through the applicable M3 capabilities, M6-T02–T07, M6-T09/T10 and M7-T12. Use M6-T08 where repository evidence is required. Verify bounded tool use, server-enforced modes, persistent authorized transitions and recovery across interfaces. Worker-dependent activation requires M2-T04. |
+| M6-T12D — Evidence, feedback and entire cycle | Use M1-T09, M7-T04/T05/T08–T12 and M8-T01 for supported learner-confirmed submissions, authoritative assessment feedback, competencies, progress and remediation. Verify learner confirmation and that a tool cannot assert it, provenance, duplicate retries, version consistency, all FR-LWS-05 functions in the same selected client, and the complete web route with connectivity to external clients disabled. Verify no independent assessment or academic authority is exposed. M9-T02/T03/T04/T07 verify the deployed release slice. |
+
+Implement available increments locally as their prerequisites are met. M6 can close its applicable learning slice with M6-T12D still outstanding. M7 consumes the applicable learning and evidence contracts without depending on completion of M6-T12D. All increments, governed deployed verification and explicit activation approval are required at the pilot gate.
 
 ### M7. Assessment, Competency and Academic Progression
 
@@ -289,15 +294,15 @@ Apply Section 10.1 for competency and assistance prerequisites. Introduce profes
 | Task | Implementation scope | Acceptance criteria |
 | --- | --- | --- |
 | M9-T01 | Integrate initial curriculum | Approved Weeks 1–4 content, activities, assessments, simulations and applicable E1 materials are published. |
-| M9-T02 | Execute end-to-end academic and operational verification | Admission, enrollment, onboarding, learning, assessment, progression, remediation, support, interventions, marketing, publication and notification scenarios pass applicable PRD 10.6 assertions. |
-| M9-T03 | Complete integrated AI release evaluation | Activated configurations pass applicable evaluations, integrated authority boundaries and mandatory academic calibration; restrictions do not waive required release conditions. |
-| M9-T04 | Complete security and privacy verification | Authorization, data protection, assessment isolation and consequential action controls pass. |
+| M9-T02 | Execute end-to-end academic and operational verification | Admission, enrollment, onboarding, learning, assessment, progression, remediation, support, interventions, marketing, publication and notification scenarios pass applicable PRD 10.6 assertions. Verify all FR-LWS-05 journeys in one selected external client, the web-only cycle and cross-interface continuity. |
+| M9-T03 | Complete integrated AI release evaluation | Activated configurations pass applicable evaluations, integrated authority boundaries and mandatory academic calibration; restrictions do not waive required release conditions. Verify learning capability evaluations through the selected external client where the interface affects behavior. |
+| M9-T04 | Complete security and privacy verification | Authorization, data protection, assessment isolation and consequential action controls pass. Verify delegated access, provider data limits, evidence confirmation, prohibited academic operations and assistance bypass denial across interfaces. |
 | M9-T05 | Complete performance and reliability verification | Approved pilot workload and service objectives are evaluated under defined conditions. |
 | M9-T06 | Verify backup and recovery | Timed actual isolated database/artifact/academic version restoration, erasure reapplication, workflow reconciliation and consistency checks meet approved RTO/RPO; ordinary crashes preserve acknowledged work. |
-| M9-T07 | Conduct integrated UI/UX and accessibility audit | Essential journeys satisfy applicable usability, responsiveness and accessibility requirements. |
+| M9-T07 | Conduct integrated UI/UX and accessibility audit | Essential journeys satisfy applicable usability, responsiveness and accessibility requirements. Verify the standalone web journey and selected external client for the applicable accessible pilot activities and handoffs. |
 | M9-T08 | Review infrastructure and operating costs | Verify actual costs, quotas, worker availability, terms and itemized projected pilot expenditure; test concurrent resource reservations, unknown consumption and exhaustion/degradation behavior. |
 | M9-T09 | Prepare production environment | Isolated production configuration, deployment, monitoring and operational runbooks are ready. |
-| M9-T10 | Conduct pilot release review | All PIL-01 through PIL-25 conditions and applicable P/P+ and NFR evidence verified; participation notices, support arrangements, pilot evaluation method and founder approval recorded; no public enrollment without separate launch authorization. |
+| M9-T10 | Conduct pilot release review | All PIL-01 through PIL-25 conditions and applicable P/P+ and NFR evidence verified; participation notices, support arrangements, pilot evaluation method and founder approval recorded; no public enrollment without separate launch authorization. Require all M6-T12 increments and governed deployed FR-LWS-05 evidence, plus approved client activation. A synthetic preview or read-only increment cannot satisfy this gate. |
 
 **Dependencies:** All applicable pilot capabilities from M0–M8.
 
@@ -313,10 +318,10 @@ Actual learner enrollment requires separate pilot launch authorization.
 
 | Task | Implementation scope | Acceptance criteria |
 | --- | --- | --- |
-| PE-T01 | Approve pilot evaluation method | Before M9-T10 and launch, owner and academic administration approve baseline/post-pilot independent competency measures, workload, assessment reliability, AI/simulation quality, usability, support, reliability, actual cost and commercial-interest evidence, collection method using existing authoritative records and operational metrics, and go/no-go criteria. No invented success thresholds. |
+| PE-T01 | Approve pilot evaluation method | Before M9-T10 and launch, owner and academic administration approve baseline/post-pilot independent competency measures, workload, assessment reliability, AI/simulation quality, usability, support, reliability, actual cost and commercial-interest evidence, collection method using existing authoritative records and operational metrics, and go/no-go criteria. No invented success thresholds. Approve measures for business reasoning, practical application, engineering judgment, retention, continuity, accessibility and perceived value beyond standalone AI tutoring. Keep external use optional. |
 | PE-T02 | Deliver authorized pilot | Following M9 and separate launch approval, 5–10 selected learners receive the four-week program; record participation, progress, difficulties, incidents and authorized interventions. |
-| PE-T03 | Evaluate academic and learner outcomes | Compare baseline and post-pilot independent performance, verified competencies, workload, assessment reliability, AI quality, simulation transfer and learner feedback; disclose missing evidence and uncertainty. |
-| PE-T04 | Evaluate operational and commercial evidence | Review actual expenditure, per-learner costs, founder workload, support demand, availability/recovery, content capacity and willingness to pay; distinguish interest from actual purchasing demand. |
+| PE-T03 | Evaluate academic and learner outcomes | Compare baseline and post-pilot independent performance, verified competencies, workload, assessment reliability, AI quality, simulation transfer and learner feedback. Compare business reasoning, practical application, engineering judgment and retention using the approved evaluation method. Record interface continuity and accessibility. Disclose missing evidence and uncertainty. |
+| PE-T04 | Evaluate operational and commercial evidence | Review actual expenditure, per-learner costs, founder workload, support demand, availability/recovery, content capacity and willingness to pay; distinguish interest from actual purchasing demand. Record perceived value beyond standalone AI tutoring. Report observed evidence within the small cohort without claiming causal superiority. |
 | PE-T05 | Close pilot and record decision | Document findings, material defects, corrective actions, owners, dependencies and owner go/no-go decision; do not authorize paid enrollment until COM-01 through COM-11 are satisfied. |
 
 PE-T01 may proceed before M9 closes. PE-T02 through PE-T05 require the applicable preceding approval and evidence. Pilot evaluation is not a new technical architecture milestone; it is a release-stage work package.
@@ -545,7 +550,8 @@ Partial completion of an early increment must not be reported as completion of i
 | M5 assessment-bearing publication | Applicable M7-T01/T03, reference evidence and readiness verification |
 | M6 pathways and embedded AI | Early M7-T09 prerequisite/competency contract and M7-T12 assistance contract; relevant M3 and M5 capability prerequisites |
 | Remaining M7 | Applicable M6 learning/evidence interfaces; reuse prior assessment and competency increments |
-| M9 pilot release review | All applicable pilot slices, PE-T01 and PIL-01 through PIL-25 evidence |
+| M6-T12 external interface increments | Sections 5 and 11 apply. M6-T12D requires applicable M7 and M8 foundations; local work can proceed independently of governed staging. |
+| M9 pilot release review | All applicable pilot slices, PE-T01, PIL-01 through PIL-25 evidence and complete deployed FR-LWS-05 verification |
 | M10 commercial release | PE-T05, all applicable COM conditions, approved commercial policies and at least 16 validated weeks |
 | Progressive E delivery | Applicable M6-T11, M7 advanced profiles/gates and M11 capabilities before learners need them; independent of unrelated commercial work |
 
@@ -558,7 +564,9 @@ Governing decision ownership remains in PRD 11 and TD 18.1. Record affected task
 | Governing reference | Approval or prerequisite | Affected work / timing |
 | --- | --- | --- |
 | PRD 12.2; TD 17.2 | Implementation plan and repository instructions | M0 implementation |
-| TD 16.3 | Hosting eligibility and topology | Dependent infrastructure commitments |
+| TD 16.1, 16.3, 18.1 | Separate preview, governed-staging and production approvals; verify $0 enforcement for development and staging | Before corresponding infrastructure commitments and deployment |
+| TD 5.2–5.3, 16.3 and 18.1 | Worker hosting and independent persistent execution | Select under M2-T01A, deploy under M2-T04 before activating dependent functionality |
+| PRD 4.2, 5.7, 10.1; TD 4.6, 9.9, 10.1 and 18.1 | External client, delegated identity, permitted data and academic controls | M6-T12A approval before client integration and activation; governed deployed FR-LWS-05 evidence before M9-T10 |
 | TD 10.1 | Authentication mechanism and complete session contract | M1-T01B and dependent identity implementation |
 | TD 5.2–5.3 | Persistent task processing library and execution/state/recovery contracts | M2-T01B and dependent workflow implementation |
 | TD 3–4; 17.2 | Physical data models, invariants, state transitions, API contracts and planned verification cases | Corresponding domain implementation |
@@ -599,6 +607,8 @@ Governing decision ownership remains in PRD 11 and TD 18.1. Record affected task
 
 The owner approved the revised traceability register v0.4 and all 39 P+ pilot boundaries recorded in Section 3 of the register. Preliminary baseline reconciliation for M0-T01 is complete. It confirmed all 459 identifiers and release classifications, checked the design and task references, and resolved the identified mapping and unnumbered-obligation gaps. This record closes the preliminary planning items identified in TD Section 18.3. Task-level coverage, implementation and verification are tracked separately under Sections 12.1 and 12.2.
 
+The owner-approved MVP amendment adds FR-LWS-05 and M6-T12. The original 459-ID reconciliation and owner-approved P+ boundaries remain historical baseline evidence. Apply the new deployed verification gate before M9-T10.
+
 ### 12.1 Before Implementation
 
 Confirm applicable mappings, approved slice, detailed contracts, decisions and verification cases before dependent tasks. Physical schemas and executable tests may be resolved incrementally.
@@ -617,10 +627,11 @@ Approve planning coverage as v1.0 only after reconciliation; actual implementati
 | --- | --- |
 | Development | Local implementation and verification |
 | Test | Automated verification using isolated synthetic data |
-| Staging | Incremental deployment and milestone acceptance |
+| Hosted development preview | Continuing actual application with authenticated access and synthetic data; independent of staging acceptance |
+| Staging | Governed incremental deployment and milestone acceptance |
 | Production | Authorized pilot and commercial delivery |
 
-Initial hosted deployment uses staging.
+A synthetic hosted development preview may precede governed staging with separate authorization and evidence. Governed staging remains a prerequisite for milestone and release acceptance.
 
 Production infrastructure must be prepared before pilot launch.
 
@@ -755,7 +766,7 @@ Avoid duplicating authoritative information across documents.
 
 ### 20.1 Free Pilot
 
-Conduct a controlled four-week pilot with 5–10 selected learners after M9 readiness approval and explicit launch authorization.
+Conduct a controlled four-week pilot with 5–10 selected learners after M9 readiness approval and explicit launch authorization. Verify the complete learning cycle through the web without an external account or paid subscription and the full PRD §4.2 learning capability set in at least one approved external client. Individual external use is optional. Publish the approved pilot curriculum and Engagement 1 slice; the remaining program curriculum follows its existing release gates.
 
 Execute PE-T01 through PE-T05 at their defined gates. Use verified academic, learner, workload, reliability, cost and commercial-interest evidence to prioritize improvements and decide whether limited paid enrollment should be considered. Record unresolved risks and owner decision. Positive feedback or free participation does not establish purchasing demand.
 
@@ -779,7 +790,7 @@ Academic eligibility and applicable financial issuance conditions must remain di
 
 ## 21. Implementation Authorization
 
-Phases 0–5 were previously completed, and the PRD and TD v1.3 corrections are approved. With the baseline reconciliation and owner approval of the P+ boundaries recorded in Section 12, Phase 6 task M0-T01 is ready for its own task authorization. Resolve remaining decisions at their applicable gates. Other implementation, external infrastructure provisioning and production release require their applicable authorizations under Sections 11 and 20.
+The approved baseline reconciliation and 39 P+ boundaries remain in effect. M0-T01 through M0-T05 are complete and their existing evidence is retained. M0-T07 is the next eligible local implementation task, subject to its own authorization. Continue M0-T06 preview evaluation within its approval boundary. Governed staging, provider provisioning, external client activation, learner release and production deployment each retain their own authorization and evidence gates.
 
 ## 22. Assumptions and limitations
 

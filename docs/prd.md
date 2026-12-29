@@ -105,10 +105,11 @@ The system provides:
 - Learner portal with contextual educational capabilities.
 - Administration portal with role-specific workspaces.
 - Graduate access to authorized academic and professional records.
+- An API-first learning platform with its own complete web experience and optional MCP-enabled external learning interfaces. The same backend owns curriculum, pathways, simulations, academic policies, assessment decisions, competency records and progress across interfaces.
 
 External services may provide identity, payments, AI execution, repositories, assessment execution, communications, learning resources and hosting.
 
-Provider selection remains a technical design responsibility.
+Provider selection remains a technical design responsibility. The full web route must support program completion without requiring an external AI account or paid subscription. The initial MVP requires at least one verified external interface for the pilot capability set in Section 4.2. Individual use remains optional.
 
 ### 2.4 Program delivery rules
 
@@ -266,6 +267,17 @@ Deterministic prerequisite and availability evaluation defines eligible activiti
 | FR-LWS-02 | Integrate contextual learning capabilities | Relevant instruction, simulations, AI assistance, practice resources and assessments are accessible from the current learning context. | P       |
 | FR-LWS-03 | Present academic progress                  | Completed activities, verified competencies, pending assessments and progression restrictions are distinguishable.                     | P       |
 | FR-LWS-04 | Communicate interruptions                  | Unavailable capabilities and blocked activities identify appropriate alternatives or next steps.                                       | P       |
+| FR-LWS-05 | Support the pilot learning cycle across interfaces | The web platform and at least one verified external AI interface support the pilot capability set below, with shared authoritative state and server-enforced assistance and academic boundaries. The complete web route works with external interfaces disabled and without an external AI account or paid subscription. | P |
+
+For the approved pilot scope, verify the following through the web and through the same selected external interface, subject to the applicable assistance mode:
+
+- Access personalized pathways, approved curriculum and learning materials.
+- Receive interactive tutoring and technical mentorship; complete guided exercises and request permitted hints.
+- Interact with simulated stakeholders and participate in the approved business simulations and practical engineering engagement activities.
+- Submit learner-confirmed evidence through a supported submission mechanism; receive authorized, verified assessment feedback.
+- Access competencies, progress and remediation, and resume activities across interfaces from shared authoritative records.
+
+Provide any AI interaction required for completion in the web experience through approved, budget-controlled capabilities. Approved handoffs may support controlled or visual steps. A link alone does not satisfy an external capability. Formal independent assessments, consequential academic decisions, appeals and human defenses remain in approved controlled environments. External clients cannot independently award grades, verify competence or authorize progression.
 
 ### 4.3 Instructional content
 
@@ -461,6 +473,8 @@ Reassessment follows the approved readiness-based policy rather than an arbitrar
 | FR-INT-04 | Manage integrity investigations | Authorized humans review evidence and document findings; suspicion alone does not establish misconduct. | P       |
 
 The system must not claim to prevent external AI usage during unsupervised assessments.
+
+Enforce assistance modes and restricted-material access across the web, MCP, underlying APIs and resumed contexts. Keep formal independent assessment, consequential decisions, appeals and defenses in controlled environments. Continue to record material AI assistance and independently verify evidence; submission or display by a client confers no academic authority.
 
 Invasive surveillance and AI-generated code detection are not required.
 
@@ -1162,6 +1176,8 @@ Detailed implementation decisions belong to technical design.
 
 Separate environments are logical isolation requirements and do not necessarily require separate paid infrastructure.
 
+A continuing hosted development preview may use synthetic data only, with authenticated access, isolation, runtime secret protection and verified $0 safeguards. It does not satisfy governed-staging acceptance. Governed staging and production retain their applicable security, privacy, reliability and recovery requirements.
+
 ### 9.10 Cost sustainability
 
 | ID         | Requirement and acceptance criteria                                                                 |
@@ -1196,6 +1212,7 @@ The pilot includes:
 - AI instructor, engineering mentor and client simulator.
 - Engagement 1 foundational scenario and milestone.
 - Engineering practice and repository integration.
+- The complete learning cycle through the independent web experience, and the Section 4.2 capability set through at least one verified external AI interface (FR-LWS-05). A read-only integration is an internal increment. Optional external use by individual learners does not waive this release condition.
 - Trusted assessment, independent verification, feedback and competency records.
 - Remediation, learner monitoring, interventions and support.
 - In-app and email notifications.
@@ -1269,6 +1286,8 @@ The initial system does not require:
 | PIL-24 | Required operational reporting and founder exception management are functional.                         |
 | PIL-25 | The owner authorizes pilot release after reviewing acceptance evidence and outstanding risks.           |
 
+Pilot approval under PIL-25 requires deployed FR-LWS-05 evidence across the approved Weeks 1–4 activities and Engagement 1 slice, including the web journey with the external integration disabled. The remaining curriculum is not a pilot publication prerequisite.
+
 ### 10.6 Integrated acceptance scenarios
 
 | Scenario                                 | Expected outcome                                                                  |
@@ -1294,6 +1313,8 @@ The initial system does not require:
 
 These scenarios are minimum integrated acceptance coverage, not a replacement for requirement-level verification.
 
+For FR-LWS-05, verify the complete web cycle without an external account. In one selected external interface verify the full pilot capability set, resume a started activity on the web and back, and confirm that version, state, submitted evidence and published feedback agree. Verify denied cross-learner access, restricted and stale sessions, prohibited assistance and academic operations, and safe fallback when the provider is unavailable.
+
 ### 10.7 Pilot evaluation
 
 The pilot must collect evidence concerning:
@@ -1313,6 +1334,8 @@ The pilot must collect evidence concerning:
 | Technical reliability      | Failures, recovery outcomes and service availability        |
 
 Free participation and positive feedback do not establish actual purchasing demand.
+
+Compare baseline and post-pilot independent performance, business reasoning, practical application, engineering judgment and knowledge retention using approved tasks and follow-up measures. Observe continuity across interfaces, accessibility, support workload, actual costs and perceived value beyond standalone AI tutoring. Record denominators, optional connector use and missing observations. Report observed evidence and uncertainty without attributing causal superiority to a four-week pilot of 5–10 learners.
 
 Before the pilot, approve the evidence collection method, baseline and post-pilot competency comparison, denominators for outcome and reliability measures, founder workload and cost reporting, and commercial go/no-go decision criteria. The owner must review actual independent performance, content production capacity, support workload, expenditure and material unresolved defects. Use shared operational measures in Section 8.13 where applicable. Do not invent success thresholds; Section 5.4 calibration thresholds remain binding.
 
@@ -1369,7 +1392,9 @@ Architectural direction must be approved before implementation planning. Detaile
 | Repeated-failure escalation and intervention frequency limits | Academic administration                    | Before corresponding automated interventions are activated                                                 |
 | Support response commitments                                  | Owner and operations                       | Before pilot                                                                                               |
 | Provider commercial terms and operational restrictions        | Owner and technical administrator          | Before applicable provider adoption                                                                        |
-| Production hosting and persistent worker topology             | Owner and technical administrator          | Before dependent infrastructure commitments                                                                |
+| Development preview, governed staging and production hosting | Owner and technical administrator | Before respective commitments and deployment; enforce $0 for development and staging |
+| Persistent worker topology | Owner and technical administrator | Select in M2 before dependent worker deployment and activation |
+| External learning interface selection and activation | Owner and technical administrator, with academic administration for assistance boundaries | Transport, identity, accessibility, privacy, security and cost evidence before activation; complete deployed coverage before the pilot |
 | Actual operating costs and budget feasibility                 | Owner and technical administrator          | Before paid commitments and pilot release                                                                  |
 | Tuition, currencies and installment schedules                 | Owner                                      | Before paid enrollment                                                                                     |
 | Refund, grace-period and financial restriction policies       | Owner                                      | Before paid enrollment                                                                                     |

@@ -287,23 +287,14 @@ the governing project documents.
 
 ## Project Status
 
-Pre-implementation.
+M0-T01 through M0-T05 are complete. The approved MVP requires a complete
+web learning experience without an external AI account or paid subscription
+and the full pilot learning cycle in at least one verified external AI
+interface. External use remains optional for individual learners.
 
-Discovery, program design, product requirements, technical design,
-implementation planning and the revised requirements traceability
-register have received owner approval.
-
-Preliminary baseline reconciliation is complete, and the owner has
-approved all 39 P+ pilot boundaries. M0-T01 is ready for its own
-task authorization.
-
-Detailed technical contracts and verification cases are resolved
-before their dependent implementation tasks.
-
-The documentation repository has been initialized.
-
-Application implementation begins with M0, covering application
-scaffolding, database configuration, containerization, CI/CD and
-initial staging deployment.
+Local development uses the existing Docker Compose stack. Evaluation of a
+$0/month hosted development preview is approved for synthetic data only.
+Governed staging remains blocked on a verified compliant topology. M0-T07
+is eligible for separate local CI implementation authorization.
 
 No production release or learner enrollment has been authorized.
