@@ -16,7 +16,7 @@ def run_migrations() -> None:
             context.run_migrations()
         return
 
-    engine = create_database_engine(settings.migration_database_url)
+    engine = create_database_engine(settings.migration_database_url, connect_timeout=30)
     try:
         with engine.connect() as connection:
             context.configure(connection=connection)
