@@ -181,6 +181,47 @@ pnpm --filter program-platform-web test
 pnpm --filter program-platform-web build
 ```
 
+### Cloudflare Workers development preview
+
+The frontend can be packaged as `program-platform-web` using OpenNext
+1.21.2 and Wrangler 4.177.0, pinned alongside Next.js 16.5.2. Use the
+approved Node.js 24.24.0 and pnpm 10.34.10. From the repository root:
+
+```bash
+pnpm install --frozen-lockfile --ignore-scripts
+pnpm --filter program-platform-web build:worker
+pnpm --filter program-platform-web preview:worker
+```
+
+Open `http://127.0.0.1:8787` and stop the local preview with Ctrl+C. To
+verify the deployable bundle after the same build, run:
+
+```bash
+pnpm --filter program-platform-web dry-run:worker
+```
+
+These commands use the local Workers runtime and dry-run bundling. The
+regular Next.js and Docker Compose workflows use the standalone build.
+The Worker uses only its bundled static assets and receives no database
+credentials or backend address.
+
+Before an authorized upload, verify the account remains on Workers Free
+and approve a restricted HTTPS route with authentication. Both
+`workers.dev` and version preview URLs are disabled in the committed
+configuration. Keep direct backend ingress private. From a verified
+revision, build and dry-run as above, then use
+`pnpm --filter program-platform-web exec wrangler deploy` only with the
+approved routing configuration and account. Verify authenticated and
+unauthenticated requests, the deployed revision and rollback before
+accepting the synthetic-only preview.
+
+Workers Free allows 100,000 Worker invocations per day, 10 ms of CPU per
+invocation, 128 MB of memory and a 64 MiB uncompressed bundle. Asset-only
+requests are free, with up to 20,000 assets and 25 MiB per file. The local
+dry run checks packaging and size. Check hosted CPU and startup separately.
+[Workers limits](https://developers.cloudflare.com/workers/platform/limits/)
+· [Static assets billing](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/)
+
 ### Backend scaffold
 
 After installing the locked backend dependencies, start the API from the
@@ -316,8 +357,10 @@ interface. External use remains optional for individual learners.
 
 Local development uses the existing Docker Compose stack. Evaluation of a
 $0/month hosted development preview is approved for synthetic data only.
-Hosting evaluation (M0-T06) remains open. Deployment (M0-T08) is pending,
-and governed staging remains blocked on a verified compliant topology.
+Hosting evaluation (M0-T06) remains open. For M0-T08, the owner reported
+a successful Northflank backend deployment and Alembic revision `0001`.
+Cloudflare frontend deployment is pending. Governed staging remains
+blocked on a verified compliant topology.
 
 Continuous integration (M0-T07) is verified. PR #1 passed all hosted
 checks at `d28917f` after the lockfile update resolved

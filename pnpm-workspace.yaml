@@ -4,3 +4,7 @@ packages:
 engineStrict: true
 managePackageManagerVersions: false
 packageManagerStrictVersion: true
+
+# Remove when the OpenNext minifier dependency includes the GHSA-6jpm-p5cq-9q44 fix.
+overrides:
+  "@node-minify/terser@10.5.0>terser": 5.51.4
