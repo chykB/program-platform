@@ -2,10 +2,10 @@ from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.exc import SQLAlchemyError
 
 
-def create_database_engine(database_url: str) -> Engine:
+def create_database_engine(database_url: str, *, connect_timeout: int = 3) -> Engine:
     return create_engine(
         database_url,
-        connect_args={"connect_timeout": 3},
+        connect_args={"connect_timeout": connect_timeout},
         hide_parameters=True,
         pool_pre_ping=True,
     )

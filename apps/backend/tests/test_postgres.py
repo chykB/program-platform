@@ -5,7 +5,9 @@ import subprocess
 from collections.abc import Iterator
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import Mock
 
+import psycopg
 import pytest
 from alembic import command
 from alembic.config import Config
@@ -120,6 +122,9 @@ def test_postgresql_connectivity_migrations_and_database_isolation(
         "PROGRAM_PLATFORM_MIGRATION_DATABASE_URL", migration_url.render_as_string()
     )
 
+    connect = Mock(wraps=psycopg.connect)
+    monkeypatch.setattr(psycopg, "connect", connect)
+
     migration = create_engine(migration_url)
     sibling = create_engine(sibling_url)
     denied = create_engine(app_url.set(database="sibling"))
@@ -129,6 +134,8 @@ def test_postgresql_connectivity_migrations_and_database_isolation(
             connection.exec_driver_sql("CREATE TABLE synthetic_probe (value integer)")
             connection.exec_driver_sql("INSERT INTO synthetic_probe VALUES (42)")
         command.upgrade(alembic, "head")
+        assert connect.call_args_list[-1].kwargs["connect_timeout"] == 30
+        assert connect.call_args_list[-1].kwargs["user"] == "test_migrator"
         with migration.connect() as connection:
             assert (
                 connection.scalar(text("SELECT version_num FROM alembic_version"))
@@ -157,6 +164,8 @@ def test_postgresql_connectivity_migrations_and_database_isolation(
                 response = await client.get("/health/ready")
                 assert response.status_code == 200
                 assert response.json() == {"status": "ready"}
+                assert connect.call_args_list[-1].kwargs["connect_timeout"] == 3
+                assert connect.call_args_list[-1].kwargs["user"] == "test_app"
 
             monkeypatch.setenv(
                 "PROGRAM_PLATFORM_DATABASE_URL",
@@ -175,6 +184,7 @@ def test_postgresql_connectivity_migrations_and_database_isolation(
         asyncio.run(check_database_readiness())
 
         command.downgrade(alembic, "base")
+        assert connect.call_args_list[-1].kwargs["connect_timeout"] == 30
         with migration.connect() as connection:
             assert connection.scalar(text("SELECT count(*) FROM alembic_version")) == 0
             assert connection.scalar(text("SELECT value FROM synthetic_probe")) == 42
