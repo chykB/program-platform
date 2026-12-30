@@ -282,8 +282,8 @@ The workflow uses one standard Ubuntu runner and requests read-only
 repository access. It uses no deployment credentials, caches or uploaded
 artifacts.
 
-Before the first hosted run, verify the repository owner's GitHub Actions
-allowance and ensure usage stops before any charge. GitHub blocks usage
+Before running CI, verify the repository owner's GitHub Actions allowance
+and ensure usage stops before any charge. GitHub blocks usage
 after the allowance if the account has no valid payment method. If a
 payment method is on file, check current usage and verify a $0 Actions
 budget covers this repository with **Stop usage when budget limit is
@@ -291,8 +291,7 @@ reached** enabled. The budget applies from its creation date.
 In **Settings → Actions → General**, enable the workflow's four SHA-pinned
 actions, use read-only workflow permissions and leave write tokens and
 secrets disabled for fork workflows. Keep the runner on standard Ubuntu.
-Review the **Quality and security checks** job on the first pull request
-and retain the hosted run as M0-T07 evidence.
+Review the **Quality and security checks** job on each pull request.
 
 ## Security and Academic Integrity
 
@@ -317,7 +316,11 @@ interface. External use remains optional for individual learners.
 
 Local development uses the existing Docker Compose stack. Evaluation of a
 $0/month hosted development preview is approved for synthetic data only.
-Governed staging remains blocked on a verified compliant topology. M0-T07
-is eligible for separate local CI implementation authorization.
+Hosting evaluation (M0-T06) remains open. Deployment (M0-T08) is pending,
+and governed staging remains blocked on a verified compliant topology.
+
+Continuous integration (M0-T07) is verified. PR #1 passed all hosted
+checks at `d28917f` after the lockfile update resolved
+`GHSA-p9q2-3w37-w9wr`. [GitHub Actions run 52760050042](https://github.com/chykB/program-platform/actions/runs/52760050042).
 
 No production release or learner enrollment has been authorized.
