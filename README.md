@@ -127,12 +127,14 @@ Use `/usr/bin/python3` from Ubuntu 24.04. The approved Ubuntu build is
 `apps/backend/pyproject.toml` declares the portable interpreter range
 `>=3.12.3,<3.13`.
 
-Reuse pnpm 10.34.10 if it is available with the selected Node.js. On a
-fresh setup, confirm `npm prefix --global` points to the active NVM
-version, then install the pinned pnpm into that prefix:
+Install pnpm 10.34.10 under the Node.js 24.24.0 NVM prefix. If the
+pinned pnpm is already installed in that prefix, reuse it. Otherwise,
+select the pinned Node.js version and confirm the global npm prefix:
 
 ```bash
-npm install --global --ignore-scripts --no-audit --no-fund pnpm@10.34.10
+nvm use 24.24.0
+test "$(npm prefix --global)" = "${NVM_BIN%/bin}" &&
+  npm install --global --ignore-scripts --no-audit --no-fund pnpm@10.34.10
 ```
 
 Confirm `node --version`, `pnpm --version` and `uv --version` match the
@@ -183,9 +185,16 @@ pnpm --filter program-platform-web build
 
 ### Cloudflare Workers development preview
 
-The frontend can be packaged as `program-platform-web` using OpenNext
-1.21.2 and Wrangler 4.177.0, pinned alongside Next.js 16.5.2. Use the
-approved Node.js 24.24.0 and pnpm 10.34.10. From the repository root:
+`program-platform-web` is an owner-only preview for synthetic data. Its
+Worker checks HTTP Basic credentials before every page or asset request.
+This is temporary preview access control. Application authentication
+and the governed-staging acceptance checks remain separate.
+
+**Local setup.** Use Node.js 24.24.0 with pnpm 10.34.10 installed under that
+NVM version. Use a disposable credential in the ignored `apps/web/.dev.vars`
+file with owner-only permissions (`chmod 600`). Set `PREVIEW_BASIC_AUTH`
+to a single `username:password` value. Use a nonempty username without a
+colon and a nonempty password. Run from the repository root:
 
 ```bash
 pnpm install --frozen-lockfile --ignore-scripts
@@ -193,34 +202,81 @@ pnpm --filter program-platform-web build:worker
 pnpm --filter program-platform-web preview:worker
 ```
 
-Open `http://127.0.0.1:8787` and stop the local preview with Ctrl+C. To
-verify the deployable bundle after the same build, run:
+Open `http://127.0.0.1:8787`, enter the disposable credential at the browser
+prompt, and stop the preview with Ctrl+C. Remove the local fixture after
+use. Without a valid credential the Worker returns `401`. The regular
+Next.js and Docker Compose workflows continue to use the standalone build.
 
 ```bash
 pnpm --filter program-platform-web dry-run:worker
 ```
 
-These commands use the local Workers runtime and dry-run bundling. The
-regular Next.js and Docker Compose workflows use the standalone build.
-The Worker uses only its bundled static assets and receives no database
-credentials or backend address.
+**Authorized deployment.** Confirm the existing `program-platform-web`
+Worker and the account's Free plan. Use a verified revision. Keep
+`workers.dev` and version preview URLs disabled while deploying and
+verify that any route is HTTPS-only before enabling it. Review cache
+rules for the preview hostname and ensure they bypass shared caching.
+Build and dry-run first. Store a unique username and a high-entropy
+password in the owner's password manager. The command below reads the
+combined credential without echoing it and uploads it as a Worker secret
+with the code. Use Bash in WSL with shell tracing disabled.
 
-Before an authorized upload, verify the account remains on Workers Free
-and approve a restricted HTTPS route with authentication. Both
-`workers.dev` and version preview URLs are disabled in the committed
-configuration. Keep direct backend ingress private. From a verified
-revision, build and dry-run as above, then use
-`pnpm --filter program-platform-web exec wrangler deploy` only with the
-approved routing configuration and account. Verify authenticated and
-unauthenticated requests, the deployed revision and rollback before
-accepting the synthetic-only preview.
+```bash
+(
+  set +x
+  set -e
+  umask 077
+  secret_file=$(mktemp)
+  trap 'rm -f -- "$secret_file"' EXIT
+  test -t 0
+  python3 -c '
+import getpass
+import json
+import sys
 
-Workers Free allows 100,000 Worker invocations per day, 10 ms of CPU per
-invocation, 128 MB of memory and a 64 MiB uncompressed bundle. Asset-only
-requests are free, with up to 20,000 assets and 25 MiB per file. The local
-dry run checks packaging and size. Check hosted CPU and startup separately.
+credential = getpass.getpass("Preview username:password: ")
+username, separator, password = credential.partition(":")
+if not (username and separator and password):
+    raise SystemExit("Enter a nonempty username and password.")
+json.dump({"PREVIEW_BASIC_AUTH": credential}, sys.stdout)
+' > "$secret_file"
+  pnpm --filter program-platform-web exec wrangler deploy --secrets-file "$secret_file"
+)
+```
+
+Only after owner approval, enable the chosen HTTPS hostname. Verify a
+missing or invalid credential gets `401` on both `/` and a real static
+asset. Verify authorized requests return `200` for both, `404` for a missing
+route, and `Cache-Control: private, no-store` without a shared cache hit.
+Check that alternate URLs remain disabled and record the deployed version.
+Avoid verbose request logs, URL-embedded credentials, and request-header
+capture. Keep backend ingress private and database credentials server-side.
+
+**Rotation and removal.** For an authorized rotation, set a new credential
+at the hidden prompt below. Wrangler immediately deploys a secret-only
+version. Verify the previous credential returns `401` and the new one
+passes. Keep rollback versions restricted. Disable the route before rolling
+back to an older version that lacks the gate or uses a revoked secret.
+
+```bash
+pnpm --filter program-platform-web exec wrangler secret put PREVIEW_BASIC_AUTH
+```
+
+To retire the preview, first disable its HTTPS hostname and confirm
+`workers.dev` and version URLs are disabled. Then remove the secret as
+an authorized action. Wrangler deploys the removal immediately. The gate
+continues to deny requests until a credential is configured again.
+
+```bash
+pnpm --filter program-platform-web exec wrangler secret delete PREVIEW_BASIC_AUTH
+```
+
+Workers Free allows 100,000 invocations per day, 10 ms CPU per invocation,
+128 MB memory and a 64 MiB uncompressed bundle. Because the Worker runs
+first, asset requests and rejected requests count toward the invocation
+quota. Check hosted CPU and startup separately from the local dry run.
 [Workers limits](https://developers.cloudflare.com/workers/platform/limits/)
-· [Static assets billing](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/)
+· [Worker secrets](https://developers.cloudflare.com/workers/configuration/secrets/)
 
 ### Backend scaffold
 
@@ -359,8 +415,10 @@ Local development uses the existing Docker Compose stack. Evaluation of a
 $0/month hosted development preview is approved for synthetic data only.
 Hosting evaluation (M0-T06) remains open. For M0-T08, the owner reported
 a successful Northflank backend deployment and Alembic revision `0001`.
-Cloudflare frontend deployment is pending. Governed staging remains
-blocked on a verified compliant topology.
+The owner also reported deploying the Cloudflare frontend with public URLs
+disabled. The Basic Authentication gate awaits authorized deployment and
+hosted verification. Governed staging remains blocked on a verified
+compliant topology.
 
 Continuous integration (M0-T07) is verified. PR #1 passed all hosted
 checks at `d28917f` after the lockfile update resolved
