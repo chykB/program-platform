@@ -64,7 +64,9 @@ def upgrade() -> None:
     """)
     op.execute('CREATE INDEX "session_userId_idx" ON auth.session ("userId")')
     op.execute('CREATE INDEX "account_userId_idx" ON auth.account ("userId")')
-    op.execute('CREATE INDEX verification_identifier_idx ON auth.verification (identifier)')
+    op.execute(
+        "CREATE INDEX verification_identifier_idx ON auth.verification (identifier)"
+    )
 
 
 def downgrade() -> None:
