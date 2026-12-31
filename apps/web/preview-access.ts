@@ -12,6 +12,15 @@ export async function fetchWithPreviewAccess(
   credential: string | undefined,
   fetchNext: (request: Request) => Promise<Response>,
 ): Promise<Response> {
+  const url = new URL(request.url);
+  if (url.protocol === "http:") {
+    url.protocol = "https:";
+    return new Response(null, {
+      status: 307,
+      headers: { ...noStore, Location: url.href },
+    });
+  }
+
   const supplied = /^Basic +([A-Za-z0-9+/]+={0,2})$/i.exec(
     request.headers.get("Authorization") ?? "",
   );

@@ -15,6 +15,28 @@ function request(path: string, authorization?: string) {
 }
 
 test.each([
+  ["/", undefined],
+  ["/_next/static/example.css?asset=1", validHeader],
+])("redirects plain HTTP for %s without checking credentials", async (path, header) => {
+  const insecureRequest = new Request(`http://preview.example.test${path}`, {
+    headers: {
+      "X-Forwarded-Proto": "https",
+      ...(header ? { Authorization: header } : {}),
+    },
+  });
+  const readHeader = vi.spyOn(insecureRequest.headers, "get");
+  const fetchNext = vi.fn(async () => new Response("unexpected Next.js response"));
+  const response = await fetchWithPreviewAccess(insecureRequest, fixtureCredential, fetchNext);
+
+  expect(response.status).toBe(307);
+  expect(response.headers.get("Location")).toBe(`https://preview.example.test${path}`);
+  expect(response.headers.has("WWW-Authenticate")).toBe(false);
+  expect(response.headers.get("Cache-Control")).toBe("private, no-store");
+  expect(readHeader).not.toHaveBeenCalled();
+  expect(fetchNext).not.toHaveBeenCalled();
+});
+
+test.each([
   [undefined, validHeader],
   ["", validHeader],
   ["test-owner", validHeader],

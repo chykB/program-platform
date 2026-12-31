@@ -186,7 +186,8 @@ pnpm --filter program-platform-web build
 ### Cloudflare Workers development preview
 
 `program-platform-web` is an owner-only preview for synthetic data. Its
-Worker checks HTTP Basic credentials before every page or asset request.
+Worker redirects plain HTTP to HTTPS before checking credentials or serving
+any page or asset. The HTTP response is `307` without a Basic challenge.
 This is temporary preview access control. Application authentication
 and the governed-staging acceptance checks remain separate.
 
@@ -202,10 +203,14 @@ pnpm --filter program-platform-web build:worker
 pnpm --filter program-platform-web preview:worker
 ```
 
-Open `http://127.0.0.1:8787`, enter the disposable credential at the browser
-prompt, and stop the preview with Ctrl+C. Remove the local fixture after
-use. Without a valid credential the Worker returns `401`. The regular
-Next.js and Docker Compose workflows continue to use the standalone build.
+Open `https://127.0.0.1:8787` and use the disposable credential at the
+browser prompt. Wrangler's local certificate is self-signed by default.
+Keep OS trust settings as they are. For a local CLI check with the default
+certificate, `curl -k -u '<local-username>' https://127.0.0.1:8787/` prompts
+for the disposable password and should return the homepage. Limit `-k` to
+this loopback preview. On HTTPS, missing or invalid credentials return
+`401`. Stop the preview with Ctrl+C and remove the local credential fixture.
+Ordinary Next.js development and Docker Compose use their existing commands.
 
 ```bash
 pnpm --filter program-platform-web dry-run:worker
@@ -244,9 +249,12 @@ json.dump({"PREVIEW_BASIC_AUTH": credential}, sys.stdout)
 )
 ```
 
-Only after owner approval, enable the chosen HTTPS hostname. Verify a
-missing or invalid credential gets `401` on both `/` and a real static
-asset. Verify authorized requests return `200` for both, `404` for a missing
+Only after owner approval, enable the chosen HTTPS hostname. First send
+plain HTTP requests for `/` and a real static asset without credentials
+or redirect following. Both should redirect to the same path over HTTPS
+without a `WWW-Authenticate` header. Use HTTPS for all credential checks.
+Verify missing or invalid credentials get `401` for both paths. Verify
+authorized requests return `200` for both, `404` for a missing
 route, and `Cache-Control: private, no-store` without a shared cache hit.
 Check that alternate URLs remain disabled and record the deployed version.
 Avoid verbose request logs, URL-embedded credentials, and request-header
