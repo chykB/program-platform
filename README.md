@@ -340,6 +340,31 @@ are installed outside `/usr/lib/postgresql/16/bin`.
 uv run --project apps/backend --no-sync pytest apps/backend/tests/test_postgres.py
 ```
 
+### Local application session verification
+
+M1-T01B adds the Better Auth identity schema and the read-only session check
+at `GET /api/v1/session`. Run it only with synthetic accounts against an
+isolated local PostgreSQL database. After applying Alembic revision `0002`,
+grant a dedicated web auth role `CONNECT` on the test database, `USAGE` on
+schema `auth`, and `SELECT`, `INSERT`, `UPDATE` and `DELETE` on its tables.
+Keep that role separate from the API runtime and migration roles.
+
+Set `PROGRAM_PLATFORM_ENVIRONMENT` to `development` or `test`. Set
+`PROGRAM_PLATFORM_WEB_ORIGIN` to the exact HTTPS loopback origin with its
+port, and supply the same `PROGRAM_PLATFORM_AUTH_SERVICE_SECRET` to Next.js
+and FastAPI. Generate that secret and the separate Next.js
+`BETTER_AUTH_SECRET` with independent `openssl rand -hex 32` calls. Give only
+Next.js `PROGRAM_PLATFORM_AUTH_DATABASE_URL` for the dedicated auth role and
+`PROGRAM_PLATFORM_API_ORIGIN` for the loopback API. Use a certificate trusted
+only by the local test clients, including FastAPI's verifier. Keep all
+credentials in the runtime environment.
+
+The session check requires a synthetic session issued through the server-side
+library. Browser registration, sign-in and recovery are M1-T02 work.
+The standard Compose workflow and Cloudflare preview start without
+application authentication configuration. See the
+[authentication ADR](docs/adr/0002-m1-t01a-authentication-contract.md).
+
 ### Local Docker Compose
 
 Use the existing Linux Docker engine and Compose from the repository root.
