@@ -13,7 +13,9 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "better-auth": "1.7.32",
     "next": "16.5.2",
+    "pg": "8.23.1",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
@@ -23,6 +25,7 @@
     "@testing-library/dom": "10.4.2",
     "@testing-library/react": "16.3.3",
     "@types/node": "24.19.5",
+    "@types/pg": "8.23.1",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "eslint": "9.39.5",

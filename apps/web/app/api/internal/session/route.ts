@@ -1,0 +1,38 @@
+import { timingSafeEqual } from "node:crypto";
+
+import { authNoStore, localAuthEnabled, readCookie } from "../../../../lib/session-boundary";
+
+export const runtime = "nodejs";
+
+function authorized(headers: Headers) {
+  const expected = process.env.PROGRAM_PLATFORM_AUTH_SERVICE_SECRET;
+  const supplied = headers.get("x-program-auth-service");
+  if (!expected || !supplied || !/^[a-f0-9]{64}$/i.test(expected) ||
+      !/^[a-f0-9]{64}$/i.test(supplied) || headers.has("origin")) return false;
+  return timingSafeEqual(Buffer.from(supplied), Buffer.from(expected));
+}
+
+export async function POST(request: Request) {
+  if (!localAuthEnabled() || !authorized(request.headers)) {
+    return new Response(null, { status: 404, headers: authNoStore });
+  }
+  const cookie = readCookie(request.headers);
+  if (!cookie) return new Response(null, { status: 401, headers: authNoStore });
+
+  try {
+    const { getAuth } = await import("../../../../lib/auth");
+    const result = await getAuth().api.getSession({ headers: new Headers({ cookie }) });
+    if (!result) return new Response(null, { status: 401, headers: authNoStore });
+    return Response.json({
+      accountId: result.user.id,
+      sessionId: result.session.id,
+      expiresAt: result.session.expiresAt,
+      active: result.user.active,
+      emailVerified: result.user.emailVerified,
+      passwordVerifiedAt: null,
+      mfaVerifiedAt: null,
+    }, { headers: authNoStore });
+  } catch {
+    return new Response(null, { status: 503, headers: authNoStore });
+  }
+}

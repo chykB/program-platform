@@ -9,6 +9,7 @@ COPY apps/web/package.json apps/web/package.json
 RUN pnpm install --frozen-lockfile --ignore-scripts
 COPY apps/web/next.config.ts apps/web/postcss.config.mjs apps/web/tsconfig.json apps/web/
 COPY apps/web/app apps/web/app
+COPY apps/web/lib apps/web/lib
 RUN pnpm --filter program-platform-web build
 
 FROM base

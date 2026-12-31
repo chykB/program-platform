@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app.api.health import router as health_router
+from app.api.session import router as session_router
 from app.platform.database import create_database_engine
 from app.platform.settings import Settings
 
@@ -32,6 +33,9 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
     app.state.ready = False
+    app.state.settings = settings
     app.state.database_engine = create_database_engine(settings.database_url)
     app.include_router(health_router)
+    if settings.web_origin is not None:
+        app.include_router(session_router)
     return app
