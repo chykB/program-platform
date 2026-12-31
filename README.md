@@ -359,8 +359,14 @@ Next.js `PROGRAM_PLATFORM_AUTH_DATABASE_URL` for the dedicated auth role and
 only by the local test clients, including FastAPI's verifier. Keep all
 credentials in the runtime environment.
 
-The session check requires a synthetic session issued through the server-side
-library. Browser registration, sign-in and recovery are M1-T02 work.
+M1-T02 adds local accounts at `/accountBT and upgrades the identity schema to
+revision BT0003BT. Reapply the auth-runtime table grants after the migration.
+Use synthetic `.testBT addresses. Email goes to an in-process test sink with
+no public mailbox endpoint. The integration tests consume messages in memory
+and confirm links through the same POST boundary used by the account form.
+Set BTPROGRAM_PLATFORM_ACCOUNT_TEST_DATABASE_URLBT to the dedicated auth role's
+loopback URL for a new, migrated disposable database to run the PostgreSQL
+cases with BTpnpm --filter program-platform-web testBT.
 The standard Compose workflow and Cloudflare preview start without
 application authentication configuration. See the
 [authentication ADR](docs/adr/0002-m1-t01a-authentication-contract.md).
