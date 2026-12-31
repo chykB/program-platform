@@ -255,8 +255,11 @@ or redirect following. Both should redirect to the same path over HTTPS
 without a `WWW-Authenticate` header. Use HTTPS for all credential checks.
 Verify missing or invalid credentials get `401` for both paths. Verify
 authorized requests return `200` for both, `404` for a missing
-route, and `Cache-Control: private, no-store` without a shared cache hit.
-Check that alternate URLs remain disabled and record the deployed version.
+route, and `Cache-Control: private, no-store`. Repeat unauthenticated requests
+after authenticated requests to verify that authentication still gates
+delivery after the cache is warm. Record internal asset cache hits separately.
+Check that
+alternate URLs remain disabled and record the deployed version.
 Avoid verbose request logs, URL-embedded credentials, and request-header
 capture. Keep backend ingress private and database credentials server-side.
 
@@ -419,17 +422,46 @@ web learning experience without an external AI account or paid subscription
 and the full pilot learning cycle in at least one verified external AI
 interface. External use remains optional for individual learners.
 
-Local development uses the existing Docker Compose stack. Evaluation of a
-$0/month hosted development preview is approved for synthetic data only.
-Hosting evaluation (M0-T06) remains open. For M0-T08, the owner reported
-a successful Northflank backend deployment and Alembic revision `0001`.
-The owner also reported deploying the Cloudflare frontend with public URLs
-disabled. The Basic Authentication gate awaits authorized deployment and
-hosted verification. Governed staging remains blocked on a verified
-compliant topology.
+Local development uses Docker Compose. The owner approves continued
+development on the owner-only, synthetic-data hosted preview under the
+strict $0/month hosting constraint.
+
+- **Northflank.** The owner verified API revision `37f34b8` and PostgreSQL 16
+  with private networking, TLS and separate runtime and migration roles.
+  Alembic is at `0001` (head), liveness and readiness passed, and the API and
+  database display Free plan badges.
+- **Cloudflare.** The owner verified Worker version
+  `38e58ff1-05d1-473e-8208-e877b742bf6a` on a Free account without a payment
+  method or Zero Trust subscription. HTTP returned `307` to HTTPS without
+  an authentication challenge. Authorized homepage and CSS requests returned
+  `200`, and an authorized missing route returned `404`. Unauthorized homepage
+  and CSS requests returned `401` even after authorized requests. Previous and
+  current version URLs returned `404`. All tested protected responses included
+  `Cache-Control: private, no-store`. CSS showed an internal cache `HIT` while
+  unauthorized access remained blocked.
+- **Workers CPU risk.** Deployment startup was 81 ms. The hosted sample had
+  19 invocations and 0% errors, with CPU P50 of 1.4 ms and P90/P99 of 82 ms.
+  A separate observation showed P99 of 345 ms. Free-plan CPU compatibility
+  remains unverified against the documented 10 ms per-request limit. Reassess
+  with representative traffic as functionality grows.
+  [Workers CPU limits](https://developers.cloudflare.com/workers/platform/limits/#cpu-time).
 
 Continuous integration (M0-T07) is verified. PR #1 passed all hosted
 checks at `d28917f` after the lockfile update resolved
-`GHSA-p9q2-3w37-w9wr`. [GitHub Actions run 52760050042](https://github.com/chykB/program-platform/actions/runs/52760050042).
+`GHSA-p9q2-3w37-w9wr`. The owner also verified that PR #5 passed all quality
+and security checks before merge at `3478642`.
+[PR #1 workflow run](https://github.com/chykB/program-platform/actions/runs/52760050042)
+· [PR #5](https://github.com/chykB/program-platform/pull/5).
+
+The [hosting ADR](docs/adr/0001-m0-t06-hosting-topology.md) preserves the
+historical provider evaluation. Oracle remains rejected, and Render and Neon
+were earlier candidates. Direct API origin denial and full billing safeguards
+remain open preview checks. Governed M0-T06 and M0-T08 remain open pending verified
+infrastructure-level ingress restrictions, governed-environment isolation and
+private PostgreSQL access, monitoring, protected off-provider backups and
+recovery, a tested rollback, and governed-staging deployment and verification.
+M0 closure requires explicit owner approval. M1-T01A, the local authentication
+and delegated identity design decision, is the next eligible task subject to
+its own authorization. M1-T01B requires an approved identity contract.
 
 No production release or learner enrollment has been authorized.
