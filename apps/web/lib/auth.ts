@@ -21,8 +21,8 @@ export async function hashPassword(password: string) {
     digest.toString("base64").replace(/=+$/, "");
 }
 
-async function verifyPassword({ hash, password }: { hash: string; password: string }) {
-  if (!hash.startsWith(hashPrefix) || password.length > 128) return false;
+export async function verifyPassword({ hash, password }: { hash: string; password: string }) {
+  if (!hash.startsWith(hashPrefix) || [...password].length > 128) return false;
   const [salt, digest, extra] = hash.slice(hashPrefix.length).split("$");
   if (extra !== undefined || !/^[A-Za-z0-9+/]{22}$/.test(salt) || !/^[A-Za-z0-9+/]{43}$/.test(digest)) {
     return false;
@@ -57,7 +57,7 @@ function createAuth() {
     // Pending verification requests fail closed without logging connection details.
   });
 
-  return betterAuth({
+  const auth = betterAuth({
     baseURL: origin,
     trustedOrigins: [origin],
     secret,
@@ -74,20 +74,26 @@ function createAuth() {
     user: { additionalFields: { active: { type: "boolean", defaultValue: true, input: false } } },
     emailAndPassword: {
       enabled: true,
-      disableSignUp: true,
+      disableSignUp: false,
       requireEmailVerification: true,
       autoSignIn: false,
       minPasswordLength: 15,
-      maxPasswordLength: 128,
+      maxPasswordLength: 256,
       password: { hash: hashPassword, verify: verifyPassword },
     },
+    rateLimit: { enabled: false }, // The account boundary uses shared PostgreSQL limits.
     session: { expiresIn: 43200, disableSessionRefresh: true, cookieCache: { enabled: false } },
   });
+  return { auth, database, secret, origin };
 }
 
 let auth: ReturnType<typeof createAuth> | undefined;
 
-export function getAuth() {
+export function getAuthRuntime() {
   if (!localAuthEnabled()) throw new Error("Local authentication is disabled.");
   return auth ??= createAuth();
+}
+
+export function getAuth() {
+  return getAuthRuntime().auth;
 }
