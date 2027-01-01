@@ -65,4 +65,44 @@ def test_session_requires_verified_identity(monkeypatch: pytest.MonkeyPatch) -> 
             assert response.headers["cache-control"] == "private, no-store"
             assert response.json() == {"accountId": "authorized-account"}
 
+            workspace = "/api/v1/workspace"
+            forged = {
+                **headers,
+                "X-MFA-Verified": "true",
+                "X-Staff-Role": "owner",
+            }
+            assert (
+                await client.get(workspace, headers=identity_headers)
+            ).status_code == 401
+            assert (
+                await client.get(workspace, headers=cross_origin)
+            ).status_code == 403
+            response = await client.get(workspace, headers=forged)
+            assert response.status_code == 200
+            assert response.headers["cache-control"] == "private, no-store"
+            assert response.json() == {"staffSecurity": False}
+
+            now = datetime.now(UTC)
+            validate.return_value = (
+                200,
+                proof.model_copy(update={"passwordVerifiedAt": now}),
+            )
+            assert (await client.get(workspace, headers=forged)).json() == {
+                "staffSecurity": False
+            }
+
+            validate.return_value = (
+                200,
+                proof.model_copy(
+                    update={"passwordVerifiedAt": now, "mfaVerifiedAt": now}
+                ),
+            )
+            assert (await client.get(workspace, headers=headers)).json() == {
+                "staffSecurity": True
+            }
+            validate.return_value = (401, None)
+            assert (await client.get(workspace, headers=forged)).status_code == 401
+            validate.return_value = (503, None)
+            assert (await client.get(workspace, headers=forged)).status_code == 503
+
     asyncio.run(check_session())

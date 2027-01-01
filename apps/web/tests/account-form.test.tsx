@@ -53,11 +53,13 @@ test("requires an authenticator challenge before treating a staff sign-in as com
   const verify = await screen.findByRole("button", { name: "Verify authenticator" });
   expect(screen.getByRole("status").textContent).toMatch(/Verify your authenticator/);
   expect(screen.queryByRole("option", { name: "Update name" })).toBeNull();
+  expect(screen.queryByRole("link", { name: "Open your workspace" })).toBeNull();
   expect((screen.getByLabelText("Password") as HTMLInputElement).value).toBe("");
   fireEvent.change(screen.getByLabelText("Password"), { target: { value: "synthetic password" } });
   fireEvent.change(screen.getByLabelText("Authenticator code"), { target: { value: "123456" } });
   fireEvent.click(verify);
   await screen.findByRole("button", { name: "Update name" });
+  expect(screen.getByRole("link", { name: "Open your workspace" }).getAttribute("href")).toBe("/workspace");
   expect(screen.queryByLabelText("Authenticator code")).toBeNull();
   expect(sessionStorage.length).toBe(0);
   expect(localStorage.length).toBe(0);
