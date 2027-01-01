@@ -37,6 +37,10 @@ class SessionIdentity(BaseModel):
     accountId: Identifier
 
 
+class WorkspaceAccess(BaseModel):
+    staffSecurity: bool
+
+
 class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl) -> None:
         return None
@@ -75,16 +79,7 @@ def verify_session(
     return 200, session
 
 
-@router.get(
-    "/api/v1/session",
-    response_model=SessionIdentity,
-    responses=problem_responses([401, 403, 503]),
-    summary="Verify the local first-party session",
-    openapi_extra={"security": [{LOCAL_SESSION_SCHEME: []}]},
-)
-async def current_session(
-    request: Request, response: Response
-) -> SessionIdentity | JSONResponse:
+async def _verified_identity(request: Request) -> VerifiedSession | JSONResponse:
     if request.headers.get("origin"):
         return problem_response(request, 403)
     cookies = [
@@ -111,5 +106,48 @@ async def current_session(
         return problem_response(request, 503 if status == 200 else status)
     if not session.active or not session.emailVerified:
         return problem_response(request, 403)
+    return session
+
+
+@router.get(
+    "/api/v1/session",
+    response_model=SessionIdentity,
+    responses=problem_responses([401, 403, 503]),
+    summary="Verify the local first-party session",
+    openapi_extra={"security": [{LOCAL_SESSION_SCHEME: []}]},
+)
+async def current_session(
+    request: Request, response: Response
+) -> SessionIdentity | JSONResponse:
+    session = await _verified_identity(request)
+    if isinstance(session, JSONResponse):
+        return session
     response.headers.update(NO_STORE)
     return SessionIdentity(accountId=session.accountId)
+
+
+@router.get(
+    "/api/v1/workspace",
+    response_model=WorkspaceAccess,
+    responses=problem_responses([401, 403, 503]),
+    summary="Determine access to the local workspace shell",
+    openapi_extra={"security": [{LOCAL_SESSION_SCHEME: []}]},
+)
+async def workspace_access(
+    request: Request, response: Response
+) -> WorkspaceAccess | JSONResponse:
+    session = await _verified_identity(request)
+    if isinstance(session, JSONResponse):
+        return session
+    now = datetime.now(UTC)
+    password = session.passwordVerifiedAt
+    mfa = session.mfaVerifiedAt
+    # Assurance only gates navigation to the staff member's own account security.
+    # Domain access and management still require independent scoped policy checks.
+    response.headers.update(NO_STORE)
+    return WorkspaceAccess(
+        staffSecurity=password is not None
+        and mfa is not None
+        and password <= now
+        and mfa <= now
+    )

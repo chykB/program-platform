@@ -1,5 +1,5 @@
 // Generated from FastAPI OpenAPI by app.api.export_types. Do not edit.
-// OpenAPI SHA-256: 15a025fddc00951526c61897c5584030585cabb33540166597ae71a30e5ba2de
+// OpenAPI SHA-256: d74c4d0b6031c74aeaf46009148edf61bc6c57a176e758249a8af956d9480c41
 
 export type HealthStatus = {
   "status": "live" | "ready";
@@ -42,4 +42,8 @@ export type SessionIdentity = {
 export type ValidationIssue = {
   "source": "path" | "query" | "header" | "cookie" | "body" | "request";
   "code": "required" | "invalid" | "out_of_bounds" | "unknown_field";
+};
+
+export type WorkspaceAccess = {
+  "staffSecurity": boolean;
 };

@@ -175,6 +175,11 @@ export function AccountForm() {
       {!confirmation && (
         <>
           {profile && <p>{profile.email}</p>}
+          {profile && !staffStep && (
+            <a href="/workspace" className="navigation-link inline-flex min-h-11 items-center font-medium text-emerald-800 underline">
+              Open your workspace
+            </a>
+          )}
           <label className="block">Action
             <select className={fieldStyle} value={action} disabled={pending} onChange={(event) => {
               setAction(event.target.value);
