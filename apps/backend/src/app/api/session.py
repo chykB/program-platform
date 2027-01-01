@@ -11,10 +11,12 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse, Response
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
+from app.api.boundary import problem_response, problem_responses
+from app.api.contracts import LOCAL_SESSION_SCHEME, SESSION_COOKIE_NAME
 from app.platform.settings import Settings
 
 router = APIRouter()
-COOKIE = "__Host-program-session="
+COOKIE = SESSION_COOKIE_NAME + "="
 NO_STORE = {"Cache-Control": "private, no-store"}
 Identifier = Annotated[str, Field(min_length=1, max_length=128)]
 
@@ -29,6 +31,10 @@ class VerifiedSession(BaseModel):
     expiresAt: AwareDatetime
     passwordVerifiedAt: AwareDatetime | None
     mfaVerifiedAt: AwareDatetime | None
+
+
+class SessionIdentity(BaseModel):
+    accountId: Identifier
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -69,10 +75,18 @@ def verify_session(
     return 200, session
 
 
-@router.get("/api/v1/session", include_in_schema=False)
-async def current_session(request: Request) -> Response:
+@router.get(
+    "/api/v1/session",
+    response_model=SessionIdentity,
+    responses=problem_responses([401, 403, 503]),
+    summary="Verify the local first-party session",
+    openapi_extra={"security": [{LOCAL_SESSION_SCHEME: []}]},
+)
+async def current_session(
+    request: Request, response: Response
+) -> SessionIdentity | JSONResponse:
     if request.headers.get("origin"):
-        return Response(status_code=403, headers=NO_STORE)
+        return problem_response(request, 403)
     cookies = [
         part.strip()
         for header in request.headers.getlist("cookie")
@@ -82,11 +96,11 @@ async def current_session(request: Request) -> Response:
     if len(cookies) != 1 or not fullmatch(
         COOKIE + r"[A-Za-z0-9._%+\-/=]{1,1000}", cookies[0]
     ):
-        return Response(status_code=401, headers=NO_STORE)
+        return problem_response(request, 401)
 
     settings: Settings = request.app.state.settings
     if settings.web_origin is None or settings.auth_service_secret is None:
-        return Response(status_code=503, headers=NO_STORE)
+        return problem_response(request, 503)
     status, session = await asyncio.to_thread(
         verify_session,
         settings.web_origin,
@@ -94,7 +108,8 @@ async def current_session(request: Request) -> Response:
         cookies[0],
     )
     if status != 200 or session is None:
-        return Response(status_code=status, headers=NO_STORE)
+        return problem_response(request, 503 if status == 200 else status)
     if not session.active or not session.emailVerified:
-        return Response(status_code=403, headers=NO_STORE)
-    return JSONResponse({"accountId": session.accountId}, headers=NO_STORE)
+        return problem_response(request, 403)
+    response.headers.update(NO_STORE)
+    return SessionIdentity(accountId=session.accountId)
