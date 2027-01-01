@@ -58,6 +58,9 @@ jobs:
           pnpm install --frozen-lockfile --ignore-scripts
           uv --no-python-downloads sync --project apps/backend --python /usr/bin/python3 --locked
 
+      - name: Check generated API contracts
+        run: PYTHONPATH=apps/backend/src uv run --project apps/backend --no-sync python -m app.api.export_types --check
+
       - name: Check frontend
         run: |
           pnpm --filter program-platform-web lint

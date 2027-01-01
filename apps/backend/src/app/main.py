@@ -3,6 +3,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from app.api.boundary import install_api_boundary
 from app.api.health import router as health_router
 from app.api.session import router as session_router
 from app.platform.database import create_database_engine
@@ -19,9 +20,10 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.database_engine.dispose()
 
 
-def create_app() -> FastAPI:
+def create_app(settings: Settings | None = None) -> FastAPI:
     # The settings model loads required values from the process environment.
-    settings = Settings.model_validate({})
+    if settings is None:
+        settings = Settings.model_validate({})
     openapi_url = (
         "/openapi.json" if settings.environment in {"development", "test"} else None
     )
@@ -38,4 +40,5 @@ def create_app() -> FastAPI:
     app.include_router(health_router)
     if settings.web_origin is not None:
         app.include_router(session_router)
+    install_api_boundary(app)
     return app

@@ -314,6 +314,34 @@ pnpm exec pyright --project apps/backend --pythonpath apps/backend/.venv/bin/pyt
 uv run --project apps/backend --no-sync pytest apps/backend/tests
 ```
 
+### Shared API contracts
+
+FastAPI OpenAPI supplies the frontend types. Regenerate them from the
+repository root after changing an API contract. CI runs the check command
+and fails if the generated file is stale. Neither command connects to a database.
+
+```bash
+PYTHONPATH=apps/backend/src uv run --project apps/backend --no-sync python -m app.api.export_types
+PYTHONPATH=apps/backend/src uv run --project apps/backend --no-sync python -m app.api.export_types --check
+```
+
+FastAPI assigns `X-Correlation-ID` per request. Problem responses include
+that identifier and safe recovery details. Shared pagination accepts an
+opaque cursor and a limit from 1 to 100, with a default of 25. Collection
+handlers must enforce the caller's scope and bind cursors to their query.
+
+The local OpenAPI `x-async-operation-contracts` extension defines the
+future HTTP 202 acknowledgement, scoped status polling and explicit
+cancellation command. The M2 workflow and domain tasks own those routes
+and persistence. Acknowledge only after durable write and task or outbox
+registration. Repeat a command with the same actor, command, resource,
+key and payload to retrieve its authorized prior result. A changed
+payload using the same key conflicts. Poll at a bounded rate, stop after
+success, failure or confirmed cancellation, and wait for reconciliation
+when an external outcome is uncertain. A cancellation acknowledgement
+records a request. The status changes to cancelled only after safe
+confirmation. A completed effect cannot be cancelled.
+
 ### PostgreSQL and migrations
 
 Use a dedicated local development database and supply its runtime URL as

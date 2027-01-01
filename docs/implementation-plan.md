@@ -790,7 +790,7 @@ Academic eligibility and applicable financial issuance conditions must remain di
 
 ## 21. Implementation Authorization
 
-The approved baseline reconciliation and 39 P+ boundaries remain in effect. M0-T01 through M0-T05 are complete and their existing evidence is retained. M0-T07 is complete. M0-T06 and M0-T08 remain partially verified. The owner-only synthetic preview may continue within its approved scope. M0 closure remains blocked pending governed-staging verification and explicit owner approval. M1-T01A is the next eligible local task, subject to owner authorization. Governed staging, provider provisioning, external client activation, learner release and production deployment each retain their own authorization and evidence gates.
+The approved baseline reconciliation and 39 P+ boundaries remain in effect. M0-T01 through M0-T05 are complete and their existing evidence is retained. M0-T07 is complete. M0-T06 and M0-T08 remain partially verified. The owner-only synthetic preview may continue within its approved scope. M0 closure remains blocked pending governed-staging verification and explicit owner approval. M1-T01A is approved. Local implementation evidence is recorded for M1-T01B and M1-T02 through M1-T05. M1-T04 privileged exposure, operational recovery and real owner activation remain gated. M1-T05 defines async contracts, with live execution assigned to the applicable M2 tasks. M1-T06 is the next eligible local task, subject to owner authorization and applicable operation-level gates. Governed staging, provider provisioning, external client activation, learner release and production deployment each retain their own authorization and evidence gates.
 
 ## 22. Assumptions and limitations
 
