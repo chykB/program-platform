@@ -1,8 +1,11 @@
 // @vitest-environment node
 
+import { base32 } from "@better-auth/utils/base32";
+import { createOTP } from "@better-auth/utils/otp";
 import { Client } from "pg";
 import { afterAll, beforeAll, expect, test, vi } from "vitest";
 
+import { POST as verifySession } from "../app/api/internal/session/route";
 import { GET, POST } from "../app/api/v1/account/route";
 import { takeLocalAccountMail } from "../lib/local-account-mail";
 
@@ -17,6 +20,7 @@ beforeAll(async () => {
   vi.stubEnv("PROGRAM_PLATFORM_WEB_ORIGIN", origin);
   vi.stubEnv("PROGRAM_PLATFORM_AUTH_DATABASE_URL", database);
   vi.stubEnv("BETTER_AUTH_SECRET", "1".repeat(64));
+  vi.stubEnv("PROGRAM_PLATFORM_AUTH_SERVICE_SECRET", "2".repeat(64));
   client = new Client({ connectionString: database });
   await client.connect();
 });
@@ -221,4 +225,177 @@ test.skipIf(!database)("scopes account reads and writes to the verified session 
   expect(ownerAction.status).toBe(400);
   expect((await post("revoke-others", forgedTarget, aliceCookie, forgedHeaders)).status).toBe(200);
   expect(await (await profile(bobOtherSession)).json()).toEqual(bobProfile);
+}, 15_000);
+
+function staffProof(cookie: string, extra?: HeadersInit) {
+  const headers = new Headers(extra);
+  headers.set("Cookie", cookie);
+  headers.set("X-Program-Auth-Service", "2".repeat(64));
+  return verifySession(new Request(origin + "/api/internal/session", { method: "POST", headers }));
+}
+
+function sessionCookieFrom(response: Response) {
+  const header = response.headers.get("set-cookie") ?? "";
+  expect(header).toMatch(/^__Host-program-session=/);
+  const attributes = header.split(";").slice(1).map((attribute) => attribute.trim());
+  expect(attributes).toEqual(expect.arrayContaining(["Path=/", "Secure", "HttpOnly", "SameSite=Lax"]));
+  expect(attributes.some((attribute) => attribute.startsWith("Domain="))).toBe(false);
+  return header.split(";")[0];
+}
+
+function otpFrom(uri: string) {
+  const secret = new URL(uri).searchParams.get("secret");
+  if (!secret) throw new Error("Synthetic enrollment URI has no secret.");
+  return createOTP(base32.decode(secret));
+}
+
+test.skipIf(!database)("binds staff TOTP and step-up to replacement sessions and denies replay", async () => {
+  await client.query("DELETE FROM auth.rate_budget");
+  const email = "staff-mfa@identity.test";
+  const password = "isolated staff passphrase";
+  expect((await post("register", { email, password, name: "Staff assurance" })).status).toBe(202);
+  expect((await post("verify", { token: tokenFrom(email, "verify") })).status).toBe(200);
+  const initial = await signIn(email, password);
+  const ordinaryProof = await (await staffProof(initial)).json();
+  expect(ordinaryProof).toMatchObject({ passwordVerifiedAt: null, mfaVerifiedAt: null });
+  expect((await post("staff-enroll", { password }, initial, { "X-Role": "owner" })).status).toBe(401);
+  expect((await post("staff-enroll", { password }, initial, { Origin: "https://untrusted.test" })).status).toBe(403);
+  await client.query("INSERT INTO auth.staff_factor (account_id) VALUES ($1)", [ordinaryProof.accountId]);
+
+  const enrollment = await post("staff-enroll", { password }, initial);
+  expect(enrollment.status).toBe(200);
+  expect(enrollment.headers.get("cache-control")).toBe("private, no-store");
+  expect(enrollment.headers.get("referrer-policy")).toBe("no-referrer");
+  const { totpURI } = await enrollment.json();
+  expect(enrollment.headers.has("set-cookie")).toBe(false);
+  const otp = otpFrom(totpURI);
+  const code = await otp.totp();
+  const otherSession = await signIn(email, password);
+  expect((await post("staff-confirm", { password, code }, otherSession)).status).toBe(401);
+  await client.query("UPDATE auth.staff_factor SET pending_until=now()-interval '1 second' WHERE account_id=$1",
+    [ordinaryProof.accountId]);
+  expect((await post("staff-confirm", { password, code }, initial)).status).toBe(401);
+  const again = await post("staff-enroll", { password }, initial);
+  expect(again.status).toBe(200);
+  const { totpURI: setup } = await again.json();
+  const secondSecret = otpFrom(setup);
+  const step = Math.floor(Date.now() / 30_000);
+  const confirmationCode = await secondSecret.hotp(step);
+  const confirmed = await post("staff-confirm", { password, code: confirmationCode }, initial);
+  expect(confirmed.status).toBe(200);
+  const { recoveryCodes } = await confirmed.json();
+  expect(recoveryCodes).toHaveLength(10);
+  expect(new Set(recoveryCodes).size).toBe(10);
+  const enrolled = sessionCookieFrom(confirmed);
+  expect((await staffProof(initial)).status).toBe(401);
+  expect((await staffProof(otherSession)).status).toBe(401);
+  const proof = await (await staffProof(enrolled, { "X-Role": "administrator" })).json();
+  expect(proof.accountId).toBe(ordinaryProof.accountId);
+  expect(proof.sessionId).not.toBe(ordinaryProof.sessionId);
+  expect(Number.isFinite(Date.parse(proof.passwordVerifiedAt))).toBe(true);
+  expect(Date.parse(proof.mfaVerifiedAt)).toBe(Date.parse(proof.passwordVerifiedAt));
+  expect(await (await profile(enrolled)).json()).toEqual({
+    accountId: proof.accountId, email, name: "Staff assurance", staffFactor: "verified",
+  });
+
+  const stored = (await client.query("SELECT secret,recovery_codes FROM auth.staff_factor WHERE account_id=$1",
+    [proof.accountId])).rows[0];
+  expect(stored.secret).not.toContain(new URL(setup).searchParams.get("secret"));
+  expect(stored.recovery_codes).not.toContain(recoveryCodes[0]);
+  const signInAgain = await post("sign-in", { email, password });
+  expect(await signInAgain.json()).toEqual({ mfaRequired: true });
+  const gated = sessionCookieFrom(signInAgain);
+  expect((await staffProof(gated, { "X-Password-Verified-At": new Date().toISOString(), "X-Role": "owner" })).status).toBe(401);
+  expect((await profile(gated)).status).toBe(401);
+  expect((await post("staff-reauth", { password, code: confirmationCode }, gated)).status).toBe(401);
+  const challenge = await client.query(`
+    SELECT max("expiresAt") FILTER (WHERE staff_mfa_at IS NULL) AS challenge_expiry
+    FROM auth.session WHERE "userId"=$1
+  `, [proof.accountId]);
+  expect(challenge.rows[0].challenge_expiry.getTime() - Date.now()).toBeLessThanOrEqual(600_000);
+  const current = await secondSecret.hotp(step + 1);
+  // Preserve the replay assertion while isolating it from the succeeding concurrent requests.
+  await client.query("UPDATE auth.rate_budget SET expires_at=now()-interval '1 second'");
+  const attempts = await Promise.all([
+    post("staff-reauth", { password, code: current, trustDevice: true }, gated),
+    post("staff-reauth", { password, code: current }, gated),
+  ]);
+  expect(attempts.map((attempt) => attempt.status).sort()).toEqual([200, 401]);
+  const winner = attempts.find((attempt) => attempt.ok)!;
+  expect(await winner.json()).toEqual({});
+  expect(winner.headers.getSetCookie()).toHaveLength(1);
+  const upgraded = sessionCookieFrom(winner);
+  expect((await staffProof(gated)).status).toBe(401);
+  const verified = await (await staffProof(upgraded)).json();
+  expect(verified.sessionId).not.toBe(proof.sessionId);
+  expect(Date.parse(verified.expiresAt) - Date.parse(verified.mfaVerifiedAt)).toBeGreaterThan(43_190_000);
+  expect(Date.parse(verified.expiresAt) - Date.parse(verified.mfaVerifiedAt)).toBeLessThan(43_210_000);
+  await client.query("UPDATE auth.rate_budget SET expires_at=now()-interval '1 second'");
+  for (let failure = 0; failure < 5; failure += 1) {
+    expect((await post("staff-reauth", { password: "incorrect synthetic password", code: current }, upgraded)).status).toBe(401);
+  }
+  const limited = await post("staff-reauth", { password, code: current }, upgraded);
+  expect(limited.status).toBe(429);
+  expect(limited.headers.get("Retry-After")).toBe("900");
+  await client.query('UPDATE auth.session SET "expiresAt"=now()-interval \'1 second\' WHERE id=$1',
+    [verified.sessionId]);
+  expect((await staffProof(upgraded)).status).toBe(401);
+}, 15_000);
+
+test.skipIf(!database)("consumes recovery once and allows only password-backed factor replacement", async () => {
+  await client.query("DELETE FROM auth.rate_budget");
+  const email = "staff-recovery@identity.test";
+  const password = "synthetic factor recovery passphrase";
+  const nextPassword = "synthetic replacement passphrase";
+  expect((await post("register", { email, password, name: "Staff recovery" })).status).toBe(202);
+  expect((await post("verify", { token: tokenFrom(email, "verify") })).status).toBe(200);
+  const initial = await signIn(email, password);
+  const { accountId } = await (await staffProof(initial)).json();
+  await client.query("INSERT INTO auth.staff_factor (account_id) VALUES ($1)", [accountId]);
+  const { totpURI } = await (await post("staff-enroll", { password }, initial)).json();
+  const confirmed = await post("staff-confirm", { password, code: await otpFrom(totpURI).totp() }, initial);
+  const staff = sessionCookieFrom(confirmed);
+  const { recoveryCodes } = await confirmed.json();
+
+  expect((await post("request-reset", { email })).status).toBe(202);
+  expect((await post("reset", { token: tokenFrom(email, "reset"), password: nextPassword })).status).toBe(200);
+  expect((await staffProof(staff)).status).toBe(401);
+  const passwordOnly = await post("sign-in", { email, password: nextPassword });
+  expect(await passwordOnly.json()).toEqual({ mfaRequired: true });
+  const pending = sessionCookieFrom(passwordOnly);
+  expect((await post("staff-enroll", { password: nextPassword }, pending)).status).toBe(401);
+  const other = sessionCookieFrom(await post("sign-in", { email, password: nextPassword }));
+  const attempts = await Promise.all([pending, other].map((cookie) =>
+    post("staff-recover", { password: nextPassword, code: recoveryCodes[0] }, cookie)));
+  expect(attempts.map((attempt) => attempt.status).sort()).toEqual([200, 401]);
+  const recovered = attempts.find((attempt) => attempt.ok)!;
+  expect(await recovered.json()).toEqual({ recoveryOnly: true });
+  expect(recovered.headers.get("set-cookie")).toContain("Max-Age=600");
+  const restricted = sessionCookieFrom(recovered);
+  expect((await profile(restricted)).status).toBe(401);
+  expect((await staffProof(restricted)).status).toBe(401);
+  expect((await post("rename", { name: "Attempted profile edit" }, restricted)).status).toBe(401);
+  expect((await post("staff-reauth", { password: nextPassword, code: await otpFrom(totpURI).totp() }, restricted)).status).toBe(401);
+  const recoverySignIn = await post("sign-in", { email, password: nextPassword });
+  expect(await recoverySignIn.json()).toEqual({ recoveryRequired: true });
+  const replacement = sessionCookieFrom(recoverySignIn);
+  expect((await staffProof(replacement)).status).toBe(401);
+  expect((await post("staff-recover", { password: nextPassword, code: recoveryCodes[0] }, replacement)).status).toBe(401);
+  expect((await post("staff-enroll", { password: nextPassword }, replacement)).status).toBe(401);
+
+  // Advance the failure window before exercising successful recovery and factor replacement.
+  await client.query("UPDATE auth.rate_budget SET expires_at=now()-interval '1 second'");
+  const replacementSetup = await post("staff-enroll", { password: nextPassword }, restricted);
+  expect(replacementSetup.status).toBe(200);
+  const { totpURI: newFactor } = await replacementSetup.json();
+  const finalized = await post("staff-confirm", { password: nextPassword, code: await otpFrom(newFactor).totp() }, restricted);
+  expect(finalized.status).toBe(200);
+  const newStaffCookie = sessionCookieFrom(finalized);
+  const newProof = await (await staffProof(newStaffCookie)).json();
+  expect(newProof.accountId).toBe(accountId);
+  expect(newProof.mfaVerifiedAt).toBeTruthy();
+  expect((await staffProof(restricted)).status).toBe(401);
+  expect((await post("staff-recover", { password: nextPassword, code: recoveryCodes[1] }, newStaffCookie)).status).toBe(401);
+  await client.query('UPDATE auth."user" SET active=false WHERE id=$1', [accountId]);
+  expect((await staffProof(newStaffCookie)).status).toBe(401);
 }, 15_000);

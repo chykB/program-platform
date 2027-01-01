@@ -138,22 +138,25 @@ class StaffAssignments:
     def _now(connection: Connection) -> datetime:
         return connection.execute(text("SELECT clock_timestamp()")).scalar_one()
 
-    def _owner(
-        self,
-        connection: Connection,
-        organization: str,
-        actor: VerifiedSession,
-        *,
-        fresh: bool,
-    ) -> tuple[UUID, int]:
-        self._organization(connection, organization)
-        security_version = self._live_account(connection, organization, actor.accountId)
+    def _require_staff_session(
+        self, connection: Connection, actor: VerifiedSession, *, fresh: bool
+    ) -> None:
+        # Factor and credential changes lock the account before changing assurance.
+        connection.execute(
+            text('SELECT id FROM auth."user" WHERE id=:account FOR SHARE'),
+            {"account": actor.accountId},
+        ).scalar_one_or_none()
         now = self._now(connection)
         live = connection.execute(
             text("""
-            SELECT id FROM auth.session
-            WHERE id=:session AND "userId"=:account AND "expiresAt">clock_timestamp()
-            FOR SHARE
+            SELECT s.staff_password_at, s.staff_mfa_at FROM auth.session s
+            JOIN auth."user" u ON u.id=s."userId"
+            JOIN auth.staff_factor f ON f.account_id=u.id
+            WHERE s.id=:session AND u.id=:account AND s."expiresAt">clock_timestamp()
+                AND u.active AND u."emailVerified" AND f.verified AND NOT s.recovery_only
+                AND s.staff_security_version=u.security_version
+                AND s.staff_mfa_at IS NOT NULL AND s.staff_password_at IS NOT NULL
+            FOR SHARE OF s
         """),
             {"session": actor.sessionId, "account": actor.accountId},
         ).first()
@@ -167,13 +170,31 @@ class StaffAssignments:
             and mfa <= now,
             "privileged_session_required",
         )
+        password = actor.passwordVerifiedAt
         if fresh:
-            password = actor.passwordVerifiedAt
             since = now - timedelta(minutes=10)
             _require(
                 password and mfa and since <= password <= now and since <= mfa <= now,
                 "fresh_assurance_required",
             )
+        _require(
+            live is not None
+            and live.staff_password_at == password
+            and live.staff_mfa_at == mfa,
+            "session_assurance_mismatch",
+        )
+
+    def _owner(
+        self,
+        connection: Connection,
+        organization: str,
+        actor: VerifiedSession,
+        *,
+        fresh: bool,
+    ) -> tuple[UUID, int]:
+        self._organization(connection, organization)
+        security_version = self._live_account(connection, organization, actor.accountId)
+        self._require_staff_session(connection, actor, fresh=fresh)
         assignment = connection.execute(
             text("""
             SELECT id FROM staff_authorization.assignment
@@ -750,6 +771,7 @@ class StaffAssignments:
         role: str,
         scope: str,
         operation: str,
+        fresh: bool = False,
     ) -> UUID:
         """Check the exact grant in the caller's domain transaction.
 
@@ -759,15 +781,7 @@ class StaffAssignments:
         try:
             _require(connection.in_transaction(), "domain_transaction_required")
             self._organization(connection, organization)
-            now = self._now(connection)
-            _require(
-                actor.active
-                and actor.emailVerified
-                and actor.mfaVerifiedAt
-                and actor.mfaVerifiedAt <= now
-                and actor.expiresAt > now,
-                "privileged_session_required",
-            )
+            self._require_staff_session(connection, actor, fresh=fresh)
             row = connection.execute(
                 text("""
                 SELECT a.id FROM staff_authorization.assignment a

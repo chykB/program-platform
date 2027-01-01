@@ -5,6 +5,7 @@ const responseHeaders = { ...authNoStore, "Referrer-Policy": "no-referrer" };
 const mutations = new Set([
   "register", "resend", "verify", "sign-in", "sign-out", "request-reset", "reset",
   "rename", "change-email", "confirm-email-change", "revoke-others",
+  "staff-enroll", "staff-confirm", "staff-reauth", "staff-recover",
 ]);
 
 async function readBody(request: Request) {

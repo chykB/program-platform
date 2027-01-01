@@ -5,6 +5,7 @@ import { getAuthRuntime, hashPassword, verifyPassword } from "./auth";
 import { reserveAccountBudget, transaction } from "./account-rate-limit";
 import { deliverLocalAccountMail } from "./local-account-mail";
 import { authNoStore, readCookie, sessionCookie } from "./session-boundary";
+import { sessionState, staffActions, staffMutation, type StaffAction } from "./staff-auth";
 
 type Runtime = ReturnType<typeof getAuthRuntime>;
 type LinkKind = "verify" | "reset" | "change-email";
@@ -131,13 +132,16 @@ async function liveSession(runtime: Runtime, headers: Headers) {
   const cookie = readCookie(headers);
   if (!cookie) return null;
   const session = await runtime.auth.api.getSession({ headers: new Headers({ cookie }) });
-  return session?.user.active && session.user.emailVerified ? session : null;
+  if (!session?.user.active || !session.user.emailVerified) return null;
+  const state = await sessionState(runtime, session.session.id, session.user.id);
+  return state && !state.restricted ? { ...session, factorStatus: state.factor_status } : null;
 }
 
 export async function getProfile(headers: Headers) {
   const session = await liveSession(getAuthRuntime(), headers);
   return session ? response(200, {
     accountId: session.user.id, name: session.user.name, email: session.user.email,
+    ...(session.factorStatus && session.user.email.endsWith(".test") ? { staffFactor: session.factorStatus } : {}),
   }) : response(401);
 }
 
@@ -192,11 +196,22 @@ async function signIn(runtime: Runtime, headers: Headers, address: string, phras
       await client.query('DELETE FROM auth.session WHERE id=$1 AND "userId"=$2',
         [previous.session.id, previous.user.id]);
     }
-    return true;
+    const factor = await client.query<{ verified: boolean; recovering: boolean }>(
+      "SELECT verified, recovering FROM auth.staff_factor WHERE account_id=$1", [active.id]);
+    const staff = factor.rows[0];
+    if (staff?.verified || staff?.recovering) {
+      const bounded = await client.query(`
+        UPDATE auth.session SET "expiresAt"=LEAST("expiresAt", clock_timestamp()+interval '10 minutes')
+        WHERE token=$1 AND "userId"=$2 AND "expiresAt">clock_timestamp()
+      `, [result.token, active.id]);
+      if (!bounded.rowCount) return false;
+    }
+    await budget(client);
+    return { mfaRequired: staff?.verified, recoveryRequired: staff?.recovering };
   });
   if (!valid) return response(401);
-  await budget();
-  return response(200, {}, cookie);
+  return response(200, valid.mfaRequired ? { mfaRequired: true } :
+    valid.recoveryRequired ? { recoveryRequired: true } : {}, cookie);
 }
 
 async function updateProfile(runtime: Runtime, headers: Headers, action: string, body: Record<string, unknown>) {
@@ -243,6 +258,9 @@ async function updateProfile(runtime: Runtime, headers: Headers, action: string,
 }
 
 export async function accountMutation(action: string, headers: Headers, body: Record<string, unknown>) {
+  if (staffActions.some((staffAction) => staffAction === action)) {
+    return staffMutation(action as StaffAction, headers, body);
+  }
   const runtime = getAuthRuntime();
   if (action === "sign-out") {
     const cookie = readCookie(headers);

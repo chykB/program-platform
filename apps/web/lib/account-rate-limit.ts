@@ -52,15 +52,17 @@ export async function reserveAccountBudget(
     const target = await client.query<{ expires_at: Date }>(reserveSql, [keys[1], expires, rules[operation][1]]);
     if (!target.rowCount) return null;
 
-    return async () => {
-      await transaction(database, async (refund) => {
+    return async (inTransaction?: PoolClient) => {
+      const release = async (refund: PoolClient) => {
         for (const [index, row] of [source.rows[0], target.rows[0]].entries()) {
           await refund.query(
             "UPDATE auth.rate_budget SET attempts=attempts-1 WHERE key=$1 AND expires_at=$2 AND attempts>0",
             [keys[index], row.expires_at],
           );
         }
-      });
+      };
+      if (inTransaction) await release(inTransaction);
+      else await transaction(database, release);
     };
   });
 }

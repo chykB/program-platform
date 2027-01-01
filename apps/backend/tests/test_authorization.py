@@ -22,6 +22,7 @@ SCOPE = "curriculum:draft:one"
 SECOND_SCOPE = "curriculum:draft:two"
 HIGH_SCOPE = "curriculum:publication:one"
 REASON = "Synthetic authorization verification"
+PROOF_AT = datetime.now(UTC)
 
 
 def migration_config() -> Config:
@@ -54,18 +55,24 @@ def assignments(
             )
             connection.execute(
                 text("""
-                    INSERT INTO auth.session (id, token, "expiresAt", "updatedAt", "userId")
-                    VALUES (:id, :token, now() + interval '2 hours', now(), :account)
+                    INSERT INTO auth.session (id, token, "expiresAt", "updatedAt", "userId",
+                        staff_password_at, staff_mfa_at, staff_security_version)
+                    VALUES (:id, :token, now() + interval '2 hours', now(), :account, :checked, :checked, 0)
                 """),
                 [
                     {
                         "id": f"{account}-session",
                         "token": f"synthetic-token-{account}",
                         "account": account,
+                        "checked": PROOF_AT,
                     }
                     for account in (OWNER_ID, STAFF, OTHER)
                 ],
             )
+            connection.exec_driver_sql("""
+                INSERT INTO auth.staff_factor (account_id, secret, recovery_codes, verified)
+                SELECT id, 'synthetic-factor', 'synthetic-recovery', true FROM auth."user"
+            """)
             connection.exec_driver_sql("""
                 INSERT INTO staff_authorization.organization
                     (id, initial_owner_id, bootstrap_authorization_ref,
@@ -114,8 +121,8 @@ def session(account: str) -> VerifiedSession:
         active=True,
         emailVerified=True,
         expiresAt=now + timedelta(hours=2),
-        passwordVerifiedAt=now,
-        mfaVerifiedAt=now,
+        passwordVerifiedAt=PROOF_AT,
+        mfaVerifiedAt=PROOF_AT,
     )
 
 
@@ -219,7 +226,25 @@ def test_bootstrap_requires_recorded_operator_and_can_run_only_once(
         assignments.list_assignments(
             "unrelated", session(OWNER_ID), correlation_id=uuid4()
         )
-    with pytest.raises(DBAPIError, match="approved recovery procedure"):
+    with pytest.raises(
+        DBAPIError, match="Staff factor history requires an approved recovery procedure"
+    ):
+        command.downgrade(migration_config(), "0004")
+    with assignments.engine.connect() as connection:
+        assert (
+            connection.scalar(text("SELECT version_num FROM alembic_version")) == "0005"
+        )
+    with assignments.engine.begin() as connection:
+        connection.exec_driver_sql("DELETE FROM auth.staff_factor")
+        connection.exec_driver_sql("""
+            UPDATE auth.session SET staff_password_at=NULL, staff_mfa_at=NULL,
+                staff_security_version=NULL
+        """)
+    command.downgrade(migration_config(), "0004")
+    with pytest.raises(
+        DBAPIError,
+        match="Authorization history requires an approved recovery procedure",
+    ):
         command.downgrade(migration_config(), "0003")
     with assignments.engine.connect() as connection:
         assert (
@@ -454,7 +479,7 @@ def test_failed_audit_rolls_back_authorized_effects_and_denials_remain_denials(
 
     with assignments.engine.begin() as connection:
         connection.exec_driver_sql("DELETE FROM auth.session WHERE id='staff-session'")
-    with pytest.raises(AuthorizationDenied, match="operation_outside_assignment"):
+    with pytest.raises(AuthorizationDenied, match="privileged_session_required"):
         check(assignments, session(STAFF))
 
 
@@ -519,3 +544,40 @@ def test_scoped_operation_serializes_with_revocation(
     )
     with pytest.raises(AuthorizationDenied, match="operation_outside_assignment"):
         check(assignments, staff)
+
+
+def test_mutation_requires_current_persisted_password_and_mfa_proof(
+    assignments: StaffAssignments,
+) -> None:
+    bootstrap(assignments)
+    proof = session(OWNER_ID)
+    corrected_by_caller = proof.model_copy(
+        update={"passwordVerifiedAt": PROOF_AT - timedelta(seconds=1)}
+    )
+    with pytest.raises(AuthorizationDenied, match="session_assurance_mismatch"):
+        request(assignments, actor=corrected_by_caller)
+
+    stale = PROOF_AT - timedelta(minutes=11)
+    with assignments.engine.begin() as connection:
+        connection.execute(
+            text("""
+                UPDATE auth.session SET staff_password_at=:stale, staff_mfa_at=:stale
+                WHERE id=:id
+            """),
+            {"stale": stale, "id": proof.sessionId},
+        )
+    historical = proof.model_copy(
+        update={"passwordVerifiedAt": stale, "mfaVerifiedAt": stale}
+    )
+    assert assignments.list_assignments(ORG, historical, correlation_id=uuid4())
+    with pytest.raises(AuthorizationDenied, match="fresh_assurance_required"):
+        request(assignments, actor=historical)
+    with assignments.engine.begin() as connection:
+        connection.execute(
+            text(
+                'UPDATE auth."user" SET security_version=security_version+1 WHERE id=:id'
+            ),
+            {"id": proof.accountId},
+        )
+    with pytest.raises(AuthorizationDenied, match="privileged_session_required"):
+        assignments.list_assignments(ORG, historical, correlation_id=uuid4())
