@@ -20,17 +20,23 @@ export async function POST(request: Request) {
   if (!cookie) return new Response(null, { status: 401, headers: authNoStore });
 
   try {
-    const { getAuth } = await import("../../../../lib/auth");
-    const result = await getAuth().api.getSession({ headers: new Headers({ cookie }) });
-    if (!result) return new Response(null, { status: 401, headers: authNoStore });
+    const { getAuthRuntime } = await import("../../../../lib/auth");
+    const { sessionState } = await import("../../../../lib/staff-auth");
+    const runtime = getAuthRuntime();
+    const result = await runtime.auth.api.getSession({ headers: new Headers({ cookie }) });
+    if (!result?.user.active || !result.user.emailVerified) {
+      return new Response(null, { status: 401, headers: authNoStore });
+    }
+    const state = await sessionState(runtime, result.session.id, result.user.id);
+    if (!state || state.restricted) return new Response(null, { status: 401, headers: authNoStore });
     return Response.json({
       accountId: result.user.id,
       sessionId: result.session.id,
       expiresAt: result.session.expiresAt,
       active: result.user.active,
       emailVerified: result.user.emailVerified,
-      passwordVerifiedAt: null,
-      mfaVerifiedAt: null,
+      passwordVerifiedAt: state.password_verified_at,
+      mfaVerifiedAt: state.mfa_verified_at,
     }, { headers: authNoStore });
   } catch {
     return new Response(null, { status: 503, headers: authNoStore });
