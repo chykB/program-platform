@@ -1,0 +1,801 @@
+"""Internal M1 assignment foundation. Deliberately has no HTTP entry point."""
+
+import re
+from collections.abc import Callable, Mapping
+from datetime import datetime, timedelta
+from json import dumps
+from typing import Any
+from uuid import UUID, uuid4
+
+from sqlalchemy import Connection, Engine, text
+from sqlalchemy.exc import SQLAlchemyError
+
+from app.api.session import VerifiedSession
+
+OWNER = "organization_owner"
+ADMINISTRATIVE = frozenset({"academic_administrator", "technical_administrator"})
+BOOTSTRAP_POLICY = "m1-owner-bootstrap"
+
+
+class AuthorizationDenied(Exception):
+    """The requested authorization decision failed closed."""
+
+
+def _require(condition: object, code: str) -> None:
+    if not condition:
+        raise AuthorizationDenied(code)
+
+
+class StaffAssignments:
+    def __init__(self, engine: Engine) -> None:
+        self.engine = engine
+
+    @staticmethod
+    def _audit(
+        connection: Connection,
+        organization: str,
+        actor: str,
+        session: str,
+        operation: str,
+        outcome: str,
+        details: Mapping[str, Any],
+    ) -> None:
+        connection.execute(
+            text("""
+                INSERT INTO staff_authorization.audit_event
+                    (organization_id, actor_id, session_id, operation, outcome, details)
+                VALUES (:org, :actor, :session, :operation, :outcome, CAST(:details AS jsonb))
+            """),
+            {
+                "org": organization,
+                "actor": actor,
+                "session": session,
+                "operation": operation,
+                "outcome": outcome,
+                "details": dumps(dict(details), default=str),
+            },
+        )
+
+    def _change[T](
+        self,
+        organization: str,
+        actor: str,
+        session: str,
+        operation: str,
+        correlation_id: UUID,
+        work: Callable[[Connection], tuple[T, Mapping[str, Any]]],
+        *,
+        subject_id: UUID | None = None,
+    ) -> T:
+        try:
+            with self.engine.begin() as connection:
+                result, details = work(connection)
+                self._audit(
+                    connection,
+                    organization,
+                    actor,
+                    session,
+                    operation,
+                    "allowed",
+                    {**details, "correlation_id": correlation_id},
+                )
+                return result
+        except AuthorizationDenied as error:
+            try:
+                with self.engine.begin() as connection:
+                    self._audit(
+                        connection,
+                        organization,
+                        actor,
+                        session,
+                        operation,
+                        "denied",
+                        {
+                            "reason_code": str(error),
+                            "correlation_id": correlation_id,
+                            "subject_id": subject_id,
+                        },
+                    )
+            except SQLAlchemyError:
+                pass  # An unavailable audit store cannot turn a denial into an allowance.
+            raise
+        except SQLAlchemyError:
+            raise AuthorizationDenied("authorization_store_unavailable") from None
+
+    @staticmethod
+    def _organization(connection: Connection, organization: str) -> Mapping[str, Any]:
+        row = (
+            connection.execute(
+                text("""
+            SELECT * FROM staff_authorization.organization WHERE id=:org FOR UPDATE
+        """),
+                {"org": organization},
+            )
+            .mappings()
+            .one_or_none()
+        )
+        _require(row is not None, "organization_unavailable")
+        assert row is not None
+        return dict(row)
+
+    @staticmethod
+    def _live_account(connection: Connection, organization: str, account: str) -> int:
+        version = connection.execute(
+            text("""
+            SELECT u.security_version FROM auth."user" u
+            JOIN staff_authorization.membership m ON m.account_id=u.id
+            WHERE m.organization_id=:org AND m.active AND u.id=:account
+                AND u.active AND u."emailVerified"
+            FOR SHARE OF u, m
+        """),
+            {"org": organization, "account": account},
+        ).scalar_one_or_none()
+        if not isinstance(version, int):
+            raise AuthorizationDenied("account_outside_active_membership")
+        return version
+
+    @staticmethod
+    def _now(connection: Connection) -> datetime:
+        return connection.execute(text("SELECT clock_timestamp()")).scalar_one()
+
+    def _owner(
+        self,
+        connection: Connection,
+        organization: str,
+        actor: VerifiedSession,
+        *,
+        fresh: bool,
+    ) -> tuple[UUID, int]:
+        self._organization(connection, organization)
+        security_version = self._live_account(connection, organization, actor.accountId)
+        now = self._now(connection)
+        live = connection.execute(
+            text("""
+            SELECT id FROM auth.session
+            WHERE id=:session AND "userId"=:account AND "expiresAt">clock_timestamp()
+            FOR SHARE
+        """),
+            {"session": actor.sessionId, "account": actor.accountId},
+        ).first()
+        mfa = actor.mfaVerifiedAt
+        _require(
+            live
+            and actor.active
+            and actor.emailVerified
+            and actor.expiresAt > now
+            and mfa
+            and mfa <= now,
+            "privileged_session_required",
+        )
+        if fresh:
+            password = actor.passwordVerifiedAt
+            since = now - timedelta(minutes=10)
+            _require(
+                password and mfa and since <= password <= now and since <= mfa <= now,
+                "fresh_assurance_required",
+            )
+        assignment = connection.execute(
+            text("""
+            SELECT id FROM staff_authorization.assignment
+            WHERE organization_id=:org AND account_id=:account AND role=:role
+                AND scope=:scope AND revoked_at IS NULL
+        """),
+            {
+                "org": organization,
+                "account": actor.accountId,
+                "role": OWNER,
+                "scope": "organization:" + organization,
+            },
+        ).scalar_one_or_none()
+        if not isinstance(assignment, UUID):
+            raise AuthorizationDenied("owner_assignment_required")
+        return assignment, security_version
+
+    @staticmethod
+    def _ordinary_policy(
+        connection: Connection,
+        organization: str,
+        role: str,
+        scope: str,
+    ) -> str:
+        _require(
+            role != OWNER
+            and bool(
+                re.fullmatch(r"[A-Za-z0-9_.-]+:[A-Za-z0-9_.-]+:[A-Za-z0-9_.-]+", scope)
+            ),
+            "scope_or_role_not_grantable",
+        )
+        _require(role not in ADMINISTRATIVE, "independent_review_unavailable")
+        row = (
+            connection.execute(
+                text("""
+            SELECT policy_version, classification FROM staff_authorization.scope_policy
+            WHERE organization_id=:org AND role=:role AND scope=:scope
+                AND active AND cardinality(operations)>0
+            FOR SHARE
+        """),
+                {"org": organization, "role": role, "scope": scope},
+            )
+            .mappings()
+            .one_or_none()
+        )
+        _require(row is not None, "scope_not_approved")
+        assert row is not None
+        _require(row["classification"] == "ordinary", "independent_review_unavailable")
+        return row["policy_version"]
+
+    def bootstrap_owner(
+        self,
+        organization: str,
+        target: str,
+        *,
+        operator_id: str,
+        authorization_ref: str,
+        correlation_id: UUID,
+    ) -> UUID:
+        """Only a controlled offline caller with verified approval may invoke this."""
+
+        def work(connection: Connection) -> tuple[UUID, Mapping[str, Any]]:
+            record = self._organization(connection, organization)
+            _require(
+                operator_id
+                and authorization_ref
+                and record["initial_owner_id"] == target
+                and record["bootstrap_authorization_ref"] == authorization_ref
+                and record["bootstrap_operator_id"] == operator_id
+                and record["bootstrap_ready"],
+                "bootstrap_authorization_mismatch",
+            )
+            _require(record["bootstrapped_at"] is None, "bootstrap_already_consumed")
+            self._live_account(connection, organization, target)
+            assignment = uuid4()
+            scope = "organization:" + organization
+            connection.execute(
+                text("""
+                INSERT INTO staff_authorization.assignment
+                    (id, organization_id, account_id, role, scope, policy_version)
+                VALUES (:id, :org, :target, :role, :scope, :policy)
+            """),
+                {
+                    "id": assignment,
+                    "org": organization,
+                    "target": target,
+                    "role": OWNER,
+                    "scope": scope,
+                    "policy": BOOTSTRAP_POLICY,
+                },
+            )
+            connection.execute(
+                text("""
+                UPDATE staff_authorization.organization SET bootstrapped_at=clock_timestamp()
+                WHERE id=:org
+            """),
+                {"org": organization},
+            )
+            return assignment, {
+                "target": target,
+                "role": OWNER,
+                "scope": scope,
+                "policy_version": BOOTSTRAP_POLICY,
+                "assignment_id": assignment,
+                "to_state": "active",
+            }
+
+        return self._change(
+            organization,
+            operator_id,
+            authorization_ref,
+            "bootstrap_owner",
+            correlation_id,
+            work,
+        )
+
+    def request_grant(
+        self,
+        organization: str,
+        actor: VerifiedSession,
+        target: str,
+        role: str,
+        scope: str,
+        *,
+        reason: str,
+        correlation_id: UUID,
+    ) -> UUID:
+        def work(connection: Connection) -> tuple[UUID, Mapping[str, Any]]:
+            owner, actor_version = self._owner(
+                connection, organization, actor, fresh=True
+            )
+            _require(target != actor.accountId, "self_grant_denied")
+            target_version = self._live_account(connection, organization, target)
+            policy = self._ordinary_policy(connection, organization, role, scope)
+            _require(1 <= len(reason.strip()) <= 250, "reason_required")
+            values = {
+                "org": organization,
+                "target": target,
+                "role": role,
+                "scope": scope,
+            }
+            existing = connection.execute(
+                text("""
+                SELECT 1 FROM staff_authorization.assignment
+                WHERE organization_id=:org AND account_id=:target AND role=:role
+                    AND scope=:scope AND revoked_at IS NULL
+                UNION ALL
+                SELECT 1 FROM staff_authorization.grant_request
+                WHERE organization_id=:org AND account_id=:target AND role=:role
+                    AND scope=:scope AND state IN ('pending', 'approved')
+            """),
+                values,
+            ).first()
+            _require(not existing, "duplicate_grant")
+            request_id = uuid4()
+            connection.execute(
+                text("""
+                INSERT INTO staff_authorization.grant_request (
+                    id, organization_id, account_id, role, scope, policy_version,
+                    requester_id, owner_assignment_id, requester_security_version,
+                    target_security_version, state
+                ) VALUES (
+                    :id, :org, :target, :role, :scope, :policy, :actor, :owner,
+                    :actor_version, :target_version, 'pending'
+                )
+            """),
+                {
+                    **values,
+                    "id": request_id,
+                    "policy": policy,
+                    "actor": actor.accountId,
+                    "owner": owner,
+                    "actor_version": actor_version,
+                    "target_version": target_version,
+                },
+            )
+            return request_id, {
+                "target": target,
+                "role": role,
+                "scope": scope,
+                "policy_version": policy,
+                "request_id": request_id,
+                "to_state": "pending",
+                "reason": reason.strip(),
+            }
+
+        return self._change(
+            organization,
+            actor.accountId,
+            actor.sessionId,
+            "request_grant",
+            correlation_id,
+            work,
+        )
+
+    @staticmethod
+    def _grant(
+        connection: Connection, organization: str, request_id: UUID
+    ) -> Mapping[str, Any]:
+        row = (
+            connection.execute(
+                text("""
+            SELECT * FROM staff_authorization.grant_request
+            WHERE id=:id AND organization_id=:org FOR UPDATE
+        """),
+                {"id": request_id, "org": organization},
+            )
+            .mappings()
+            .one_or_none()
+        )
+        _require(row is not None, "grant_outside_scope")
+        assert row is not None
+        return dict(row)
+
+    @staticmethod
+    def _grant_details(
+        row: Mapping[str, Any], to_state: str, reason: str
+    ) -> dict[str, Any]:
+        return {
+            "request_id": row["id"],
+            "target": row["account_id"],
+            "role": row["role"],
+            "scope": row["scope"],
+            "policy_version": row["policy_version"],
+            "prior_state": row["state"],
+            "to_state": to_state,
+            "reason": reason.strip(),
+        }
+
+    def decide_grant(
+        self,
+        organization: str,
+        actor: VerifiedSession,
+        request_id: UUID,
+        *,
+        version: int,
+        approve: bool,
+        confirmed: bool,
+        reason: str,
+        correlation_id: UUID,
+    ) -> None:
+        operation = "approve_grant" if approve else "reject_grant"
+
+        def work(connection: Connection) -> tuple[None, Mapping[str, Any]]:
+            owner, actor_version = self._owner(
+                connection, organization, actor, fresh=True
+            )
+            _require(
+                confirmed and 1 <= len(reason.strip()) <= 250,
+                "confirmation_or_reason_missing",
+            )
+            row = self._grant(connection, organization, request_id)
+            _require(
+                row["state"] == "pending" and row["version"] == version,
+                "stale_grant_request",
+            )
+            if approve:
+                _require(
+                    row["owner_assignment_id"] == owner
+                    and row["account_id"] != actor.accountId
+                    and row["requester_security_version"] == actor_version,
+                    "grant_authority_changed",
+                )
+                _require(
+                    self._live_account(connection, organization, row["account_id"])
+                    == row["target_security_version"],
+                    "grant_target_changed",
+                )
+                policy = self._ordinary_policy(
+                    connection, organization, row["role"], row["scope"]
+                )
+                _require(policy == row["policy_version"], "scope_policy_changed")
+            state = "approved" if approve else "rejected"
+            now = self._now(connection)
+            connection.execute(
+                text("""
+                UPDATE staff_authorization.grant_request
+                SET state=:state, version=version+1, approver_id=:approver,
+                    approval_expires_at=:expires
+                WHERE id=:id
+            """),
+                {
+                    "id": request_id,
+                    "state": state,
+                    "approver": actor.accountId if approve else None,
+                    "expires": now + timedelta(hours=24) if approve else None,
+                },
+            )
+            details = self._grant_details(row, state, reason)
+            if approve:
+                details["approval_version"] = version + 1
+            return None, details
+
+        self._change(
+            organization,
+            actor.accountId,
+            actor.sessionId,
+            operation,
+            correlation_id,
+            work,
+            subject_id=request_id,
+        )
+
+    def execute_grant(
+        self,
+        organization: str,
+        actor: VerifiedSession,
+        request_id: UUID,
+        *,
+        version: int,
+        confirmed: bool,
+        reason: str,
+        correlation_id: UUID,
+    ) -> UUID:
+        def work(connection: Connection) -> tuple[UUID, Mapping[str, Any]]:
+            owner, actor_version = self._owner(
+                connection, organization, actor, fresh=True
+            )
+            _require(
+                confirmed and 1 <= len(reason.strip()) <= 250,
+                "confirmation_or_reason_missing",
+            )
+            row = self._grant(connection, organization, request_id)
+            _require(
+                row["owner_assignment_id"] == owner
+                and row["approver_id"] == actor.accountId
+                and row["account_id"] != actor.accountId
+                and row["requester_security_version"] == actor_version,
+                "grant_authority_changed",
+            )
+            details = self._grant_details(row, "executed", reason)
+            details["approval_version"] = version
+            if row["state"] == "executed" and row["version"] == version + 1:
+                existing = connection.execute(
+                    text("""
+                    SELECT id FROM staff_authorization.assignment WHERE request_id=:id
+                """),
+                    {"id": request_id},
+                ).scalar_one()
+                return existing, {
+                    **details,
+                    "assignment_id": existing,
+                    "idempotent": True,
+                }
+            _require(
+                row["state"] == "approved"
+                and row["version"] == version
+                and row["approval_expires_at"] > self._now(connection),
+                "stale_or_expired_approval",
+            )
+            _require(
+                self._live_account(connection, organization, row["account_id"])
+                == row["target_security_version"],
+                "grant_target_changed",
+            )
+            policy = self._ordinary_policy(
+                connection, organization, row["role"], row["scope"]
+            )
+            _require(policy == row["policy_version"], "scope_policy_changed")
+            assignment = uuid4()
+            connection.execute(
+                text("""
+                INSERT INTO staff_authorization.assignment
+                    (id, organization_id, account_id, role, scope, policy_version, request_id)
+                VALUES (:id, :org, :target, :role, :scope, :policy, :request)
+            """),
+                {
+                    "id": assignment,
+                    "org": organization,
+                    "target": row["account_id"],
+                    "role": row["role"],
+                    "scope": row["scope"],
+                    "policy": policy,
+                    "request": request_id,
+                },
+            )
+            connection.execute(
+                text("""
+                UPDATE staff_authorization.grant_request SET state='executed', version=version+1
+                WHERE id=:id
+            """),
+                {"id": request_id},
+            )
+            return assignment, {**details, "assignment_id": assignment}
+
+        return self._change(
+            organization,
+            actor.accountId,
+            actor.sessionId,
+            "execute_grant",
+            correlation_id,
+            work,
+            subject_id=request_id,
+        )
+
+    def cancel_grant(
+        self,
+        organization: str,
+        actor: VerifiedSession,
+        request_id: UUID,
+        *,
+        version: int,
+        confirmed: bool,
+        reason: str,
+        correlation_id: UUID,
+    ) -> None:
+        def work(connection: Connection) -> tuple[None, Mapping[str, Any]]:
+            self._owner(connection, organization, actor, fresh=True)
+            _require(
+                confirmed and 1 <= len(reason.strip()) <= 250,
+                "confirmation_or_reason_missing",
+            )
+            row = self._grant(connection, organization, request_id)
+            _require(
+                row["state"] in {"pending", "approved"} and row["version"] == version,
+                "stale_grant_request",
+            )
+            connection.execute(
+                text("""
+                UPDATE staff_authorization.grant_request SET state='cancelled', version=version+1
+                WHERE id=:id
+            """),
+                {"id": request_id},
+            )
+            return None, self._grant_details(row, "cancelled", reason)
+
+        self._change(
+            organization,
+            actor.accountId,
+            actor.sessionId,
+            "cancel_grant",
+            correlation_id,
+            work,
+            subject_id=request_id,
+        )
+
+    def revoke(
+        self,
+        organization: str,
+        actor: VerifiedSession,
+        assignment_id: UUID,
+        *,
+        target: str,
+        version: int,
+        confirmed: bool,
+        reason: str,
+        correlation_id: UUID,
+    ) -> None:
+        def work(connection: Connection) -> tuple[None, Mapping[str, Any]]:
+            self._owner(connection, organization, actor, fresh=True)
+            _require(
+                confirmed and 1 <= len(reason.strip()) <= 250,
+                "confirmation_or_reason_missing",
+            )
+            row = (
+                connection.execute(
+                    text("""
+                SELECT * FROM staff_authorization.assignment
+                WHERE id=:id AND organization_id=:org AND account_id=:target FOR UPDATE
+            """),
+                    {"id": assignment_id, "org": organization, "target": target},
+                )
+                .mappings()
+                .one_or_none()
+            )
+            _require(
+                row is not None and row["role"] != OWNER and target != actor.accountId,
+                "assignment_not_revocable",
+            )
+            assert row is not None
+            details = {
+                "assignment_id": assignment_id,
+                "target": target,
+                "role": row["role"],
+                "scope": row["scope"],
+                "policy_version": row["policy_version"],
+                "request_id": row["request_id"],
+                "prior_state": "active",
+                "to_state": "revoked",
+                "reason": reason.strip(),
+            }
+            if row["revoked_at"] is not None and row["version"] == version + 1:
+                return None, {**details, "prior_state": "revoked", "idempotent": True}
+            _require(
+                row["revoked_at"] is None and row["version"] == version,
+                "stale_assignment",
+            )
+            connection.execute(
+                text("""
+                UPDATE staff_authorization.assignment SET revoked_at=clock_timestamp(), version=version+1
+                WHERE id=:id
+            """),
+                {"id": assignment_id},
+            )
+            return None, details
+
+        self._change(
+            organization,
+            actor.accountId,
+            actor.sessionId,
+            "revoke_assignment",
+            correlation_id,
+            work,
+            subject_id=assignment_id,
+        )
+
+    def list_assignments(
+        self,
+        organization: str,
+        actor: VerifiedSession,
+        *,
+        correlation_id: UUID,
+    ) -> list[dict[str, Any]]:
+        def work(
+            connection: Connection,
+        ) -> tuple[list[dict[str, Any]], Mapping[str, Any]]:
+            self._owner(connection, organization, actor, fresh=False)
+            rows = connection.execute(
+                text("""
+                SELECT id, account_id, role, scope, granted_at, revoked_at, version
+                FROM staff_authorization.assignment WHERE organization_id=:org
+                ORDER BY granted_at, id
+            """),
+                {"org": organization},
+            ).mappings()
+            return [dict(row) for row in rows], {}
+
+        return self._change(
+            organization,
+            actor.accountId,
+            actor.sessionId,
+            "read_assignments",
+            correlation_id,
+            work,
+        )
+
+    def list_grant_requests(
+        self,
+        organization: str,
+        actor: VerifiedSession,
+        *,
+        correlation_id: UUID,
+    ) -> list[dict[str, Any]]:
+        def work(
+            connection: Connection,
+        ) -> tuple[list[dict[str, Any]], Mapping[str, Any]]:
+            self._owner(connection, organization, actor, fresh=False)
+            rows = connection.execute(
+                text("""
+                SELECT id, account_id, role, scope, state, version,
+                    approval_expires_at, created_at
+                FROM staff_authorization.grant_request WHERE organization_id=:org
+                ORDER BY created_at, id
+            """),
+                {"org": organization},
+            ).mappings()
+            return [dict(row) for row in rows], {}
+
+        return self._change(
+            organization,
+            actor.accountId,
+            actor.sessionId,
+            "read_grant_requests",
+            correlation_id,
+            work,
+        )
+
+    def require_scoped_operation(
+        self,
+        connection: Connection,
+        organization: str,
+        actor: VerifiedSession,
+        *,
+        role: str,
+        scope: str,
+        operation: str,
+    ) -> UUID:
+        """Check the exact grant in the caller's domain transaction.
+
+        Domain operations must also scope their own queries and apply their current
+        resource, access, assurance and approval conditions in that transaction.
+        """
+        try:
+            _require(connection.in_transaction(), "domain_transaction_required")
+            self._organization(connection, organization)
+            now = self._now(connection)
+            _require(
+                actor.active
+                and actor.emailVerified
+                and actor.mfaVerifiedAt
+                and actor.mfaVerifiedAt <= now
+                and actor.expiresAt > now,
+                "privileged_session_required",
+            )
+            row = connection.execute(
+                text("""
+                SELECT a.id FROM staff_authorization.assignment a
+                JOIN staff_authorization.scope_policy p ON p.organization_id=a.organization_id
+                    AND p.role=a.role AND p.scope=a.scope AND p.policy_version=a.policy_version
+                JOIN staff_authorization.membership m ON m.organization_id=a.organization_id
+                    AND m.account_id=a.account_id
+                JOIN auth."user" u ON u.id=a.account_id
+                JOIN auth.session s ON s."userId"=u.id AND s.id=:session
+                WHERE a.organization_id=:org AND a.account_id=:account
+                    AND a.role=:role AND a.scope=:scope AND a.revoked_at IS NULL
+                    AND p.active AND p.classification='ordinary'
+                    AND :operation = ANY(p.operations)
+                    AND m.active AND u.active AND u."emailVerified"
+                    AND s."expiresAt">clock_timestamp()
+                FOR SHARE OF p, m, u, s
+            """),
+                {
+                    "org": organization,
+                    "account": actor.accountId,
+                    "session": actor.sessionId,
+                    "role": role,
+                    "scope": scope,
+                    "operation": operation,
+                },
+            ).scalar_one_or_none()
+            if not isinstance(row, UUID):
+                raise AuthorizationDenied("operation_outside_assignment")
+            return row
+        except SQLAlchemyError:
+            raise AuthorizationDenied("authorization_store_unavailable") from None

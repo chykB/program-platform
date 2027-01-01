@@ -34,8 +34,10 @@ function post(action: string, values: object = {}, cookie?: string, extra?: Head
   return POST(new Request(endpoint, { method: "POST", headers, body: JSON.stringify({ action, ...values }) }));
 }
 
-function profile(cookie: string) {
-  return GET(new Request(endpoint, { headers: { cookie } }));
+function profile(cookie?: string, extra?: HeadersInit) {
+  const headers = new Headers(extra);
+  if (cookie) headers.set("Cookie", cookie);
+  return GET(new Request(endpoint, { headers }));
 }
 
 function tokenFrom(to: string, kind: "verify" | "reset" | "change-email") {
@@ -180,4 +182,43 @@ test.skipIf(!database)("shares atomic per-identifier and trusted loopback budget
   expect(keys.rows.every((item) => /^[a-f0-9]{64}$/.test(item.key))).toBe(true);
   await client.query("UPDATE auth.rate_budget SET expires_at=now()-interval '1 second'");
   expect((await post("request-reset", { email: "absent0@identity.test" })).status).toBe(202);
+}, 15_000);
+
+test.skipIf(!database)("scopes account reads and writes to the verified session despite forged roles and targets", async () => {
+  await client.query("DELETE FROM auth.rate_budget");
+  const password = "a separate synthetic test password";
+  const alice = "scope-alice@identity.test";
+  const bob = "scope-bob@identity.test";
+  for (const [email, name] of [[alice, "Alice"], [bob, "Bob"]]) {
+    expect((await post("register", { email, name, password })).status).toBe(202);
+    expect((await post("verify", { token: tokenFrom(email, "verify") })).status).toBe(200);
+  }
+
+  const aliceCookie = await signIn(alice, password);
+  const bobCookie = await signIn(bob, password);
+  const bobOtherSession = await signIn(bob, password);
+  const aliceProfile = await (await profile(aliceCookie)).json();
+  const bobProfile = await (await profile(bobCookie)).json();
+  expect(aliceProfile.accountId).not.toBe(bobProfile.accountId);
+
+  const forgedHeaders = {
+    "X-User-Id": bobProfile.accountId,
+    "X-Account-Id": bobProfile.accountId,
+    "X-Role": "owner",
+  };
+  const forgedTarget = { accountId: bobProfile.accountId, userId: bobProfile.accountId, role: "owner" };
+
+  expect((await profile(undefined, forgedHeaders)).status).toBe(401);
+  expect((await post("rename", { ...forgedTarget, name: "Attempted update" }, undefined, forgedHeaders)).status).toBe(401);
+  expect(await (await profile(aliceCookie, forgedHeaders)).json()).toEqual(aliceProfile);
+
+  const update = await post("rename", { ...forgedTarget, name: "Alice updated" }, aliceCookie, forgedHeaders);
+  expect(update.status).toBe(200);
+  expect(await (await profile(aliceCookie)).json()).toEqual({ ...aliceProfile, name: "Alice updated" });
+  expect(await (await profile(bobCookie)).json()).toEqual(bobProfile);
+
+  const ownerAction = await post("grant-role", forgedTarget, aliceCookie, forgedHeaders);
+  expect(ownerAction.status).toBe(400);
+  expect((await post("revoke-others", forgedTarget, aliceCookie, forgedHeaders)).status).toBe(200);
+  expect(await (await profile(bobOtherSession)).json()).toEqual(bobProfile);
 }, 15_000);
