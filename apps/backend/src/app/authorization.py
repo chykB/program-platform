@@ -5,7 +5,6 @@ import logging
 import re
 from collections.abc import Callable, Mapping
 from datetime import UTC, datetime, timedelta
-from hashlib import sha256
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -13,6 +12,7 @@ from sqlalchemy import Connection, Engine, text
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.api.session import VerifiedSession
+from app.platform.approval import approval_fingerprint
 from app.platform.audit import AuditWriteError, append_staff_audit
 
 logger = logging.getLogger(__name__)
@@ -35,7 +35,7 @@ class StaffAssignments:
     def __init__(self, engine: Engine) -> None:
         self.engine = engine
 
-    def _change[T](
+    def audited_change[T](
         self,
         organization: str,
         actor: str,
@@ -88,7 +88,9 @@ class StaffAssignments:
             raise AuthorizationDenied("authorization_store_unavailable") from None
 
     @staticmethod
-    def _organization(connection: Connection, organization: str) -> Mapping[str, Any]:
+    def lock_organization(
+        connection: Connection, organization: str
+    ) -> Mapping[str, Any]:
         row = (
             connection.execute(
                 text("""
@@ -123,7 +125,7 @@ class StaffAssignments:
     def _now(connection: Connection) -> datetime:
         return connection.execute(text("SELECT clock_timestamp()")).scalar_one()
 
-    def _require_staff_session(
+    def require_staff_session(
         self, connection: Connection, actor: VerifiedSession, *, fresh: bool
     ) -> None:
         # Factor and credential changes lock the account before changing assurance.
@@ -177,9 +179,9 @@ class StaffAssignments:
         *,
         fresh: bool,
     ) -> tuple[UUID, int]:
-        self._organization(connection, organization)
+        self.lock_organization(connection, organization)
         security_version = self._live_account(connection, organization, actor.accountId)
-        self._require_staff_session(connection, actor, fresh=fresh)
+        self.require_staff_session(connection, actor, fresh=fresh)
         assignment = connection.execute(
             text("""
             SELECT id FROM staff_authorization.assignment
@@ -242,7 +244,7 @@ class StaffAssignments:
         """Only a controlled offline caller with verified approval may invoke this."""
 
         def work(connection: Connection) -> tuple[UUID, Mapping[str, Any]]:
-            record = self._organization(connection, organization)
+            record = self.lock_organization(connection, organization)
             _require(
                 operator_id
                 and authorization_ref
@@ -289,7 +291,7 @@ class StaffAssignments:
                 "reason_code": "bootstrap_authorization_verified",
             }
 
-        return self._change(
+        return self.audited_change(
             organization,
             operator_id,
             "offline",
@@ -369,7 +371,7 @@ class StaffAssignments:
                 "reason_code": "grant_request_submitted",
             }
 
-        return self._change(
+        return self.audited_change(
             organization,
             actor.accountId,
             actor.sessionId,
@@ -464,8 +466,7 @@ class StaffAssignments:
             "expires_at": expires.astimezone(UTC).isoformat(),
             "evidence": dict(evidence),
         }
-        canonical_payload = json.dumps(payload, sort_keys=True, separators=(",", ":"))
-        return sha256(canonical_payload.encode("utf-8")).hexdigest()
+        return approval_fingerprint(payload)
 
     def decide_grant(
         self,
@@ -553,7 +554,7 @@ class StaffAssignments:
                 details["approval_version"] = version + 1
             return None, details
 
-        self._change(
+        self.audited_change(
             organization,
             actor.accountId,
             actor.sessionId,
@@ -676,7 +677,7 @@ class StaffAssignments:
             )
             return assignment, {**details, "assignment_id": assignment}
 
-        return self._change(
+        return self.audited_change(
             organization,
             actor.accountId,
             actor.sessionId,
@@ -719,7 +720,7 @@ class StaffAssignments:
                 row, "cancelled", owner, "cancellation_confirmed"
             )
 
-        self._change(
+        self.audited_change(
             organization,
             actor.accountId,
             actor.sessionId,
@@ -790,7 +791,7 @@ class StaffAssignments:
             )
             return None, details
 
-        self._change(
+        self.audited_change(
             organization,
             actor.accountId,
             actor.sessionId,
@@ -824,7 +825,7 @@ class StaffAssignments:
                 "reason_code": "scoped_metadata_read",
             }
 
-        return self._change(
+        return self.audited_change(
             organization,
             actor.accountId,
             actor.sessionId,
@@ -858,7 +859,7 @@ class StaffAssignments:
                 "reason_code": "scoped_metadata_read",
             }
 
-        return self._change(
+        return self.audited_change(
             organization,
             actor.accountId,
             actor.sessionId,
@@ -885,8 +886,8 @@ class StaffAssignments:
         """
         try:
             _require(connection.in_transaction(), "domain_transaction_required")
-            self._organization(connection, organization)
-            self._require_staff_session(connection, actor, fresh=fresh)
+            self.lock_organization(connection, organization)
+            self.require_staff_session(connection, actor, fresh=fresh)
             row = connection.execute(
                 text("""
                 SELECT a.id FROM staff_authorization.assignment a

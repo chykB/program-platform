@@ -40,7 +40,7 @@ def test_postgresql_connectivity_migrations_and_database_isolation(
         with migration.connect() as connection:
             assert (
                 connection.scalar(text("SELECT version_num FROM alembic_version"))
-                == "0007"
+                == "0009"
             )
             assert connection.scalar(text("SELECT value FROM synthetic_probe")) == 42
 
