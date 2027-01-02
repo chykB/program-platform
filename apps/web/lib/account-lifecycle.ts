@@ -133,8 +133,13 @@ async function liveSession(runtime: Runtime, headers: Headers) {
   if (!cookie) return null;
   const session = await runtime.auth.api.getSession({ headers: new Headers({ cookie }) });
   if (!session?.user.active || !session.user.emailVerified) return null;
-  const state = await sessionState(runtime, session.session.id, session.user.id);
-  return state && !state.restricted ? { ...session, factorStatus: state.factor_status } : null;
+  const state = await sessionState(runtime.database, session.session.id, session.user.id);
+  if (!state || state.restricted) return null;
+  return {
+    ...session,
+    user: { ...session.user, name: state.name, email: state.email },
+    factorStatus: state.factor_status,
+  };
 }
 
 export async function getProfile(headers: Headers) {
@@ -222,11 +227,17 @@ async function updateProfile(runtime: Runtime, headers: Headers, action: string,
   if (action === "rename") {
     const displayName = name(body.name);
     if (!displayName) return response(400);
-    const result = await runtime.database.query(`
-      UPDATE auth."user" SET name=$2, "updatedAt"=now() WHERE id=$1 AND active
-        AND EXISTS (SELECT 1 FROM auth.session WHERE id=$3 AND "userId"=$1 AND "expiresAt">now())
-    `, [id, displayName, session.session.id]);
-    return response(result.rowCount ? 200 : 401);
+    const corrected = await transaction(runtime.database, async (client) => {
+      // Account security changes take the account lock before updating sessions.
+      const account = await client.query('SELECT id FROM auth."user" WHERE id=$1 FOR UPDATE', [id]);
+      if (!account.rowCount) return false;
+      const current = await sessionState(client, session.session.id, id, true);
+      if (!current || current.restricted) return false;
+      await client.query('UPDATE auth."user" SET name=$2, "updatedAt"=now() WHERE id=$1',
+        [id, displayName]);
+      return true;
+    });
+    return response(corrected ? 200 : 401);
   }
   if (action === "revoke-others") {
     const revoked = await transaction(runtime.database, async (client) => {
