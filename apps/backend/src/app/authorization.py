@@ -1,9 +1,11 @@
 """Internal M1 assignment foundation. Deliberately has no HTTP entry point."""
 
+import json
 import logging
 import re
 from collections.abc import Callable, Mapping
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
+from hashlib import sha256
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -411,6 +413,60 @@ class StaffAssignments:
             "reason_code": reason_code,
         }
 
+    @staticmethod
+    def _grant_approval_evidence(
+        connection: Connection, row: Mapping[str, Any]
+    ) -> dict[str, int]:
+        # Membership and policy rows are already locked by the authority checks.
+        return dict(
+            connection.execute(
+                text("""
+                SELECT reviewer.approval_revision AS reviewer_membership,
+                    target.approval_revision AS target_membership,
+                    policy.approval_revision AS scope_policy
+                FROM staff_authorization.scope_policy policy
+                JOIN staff_authorization.membership reviewer
+                    ON reviewer.organization_id=policy.organization_id AND reviewer.account_id=:requester_id
+                JOIN staff_authorization.membership target
+                    ON target.organization_id=policy.organization_id AND target.account_id=:account_id
+                WHERE policy.organization_id=:organization_id AND policy.role=:role AND policy.scope=:scope
+                """),
+                dict(row),
+            )
+            .mappings()
+            .one()
+        )
+
+    @staticmethod
+    def _grant_approval_fingerprint(
+        row: Mapping[str, Any],
+        *,
+        version: int,
+        reviewer: str,
+        expires: datetime,
+        evidence: Mapping[str, int],
+    ) -> str:
+        # Only server-derived identifiers and versions enter the canonical payload.
+        payload = {
+            "action": "execute_grant",
+            "request_id": str(row["id"]),
+            "version": version,
+            "organization": row["organization_id"],
+            "requester": row["requester_id"],
+            "target": row["account_id"],
+            "role": row["role"],
+            "scope": row["scope"],
+            "policy_version": row["policy_version"],
+            "reviewer": reviewer,
+            "owner_assignment": str(row["owner_assignment_id"]),
+            "reviewer_security_version": row["requester_security_version"],
+            "target_security_version": row["target_security_version"],
+            "expires_at": expires.astimezone(UTC).isoformat(),
+            "evidence": dict(evidence),
+        }
+        canonical_payload = json.dumps(payload, sort_keys=True, separators=(",", ":"))
+        return sha256(canonical_payload.encode("utf-8")).hexdigest()
+
     def decide_grant(
         self,
         organization: str,
@@ -438,9 +494,12 @@ class StaffAssignments:
                 row["state"] == "pending" and row["version"] == version,
                 "stale_grant_request",
             )
+            expires = None
+            binding = None
             if approve:
                 _require(
                     row["owner_assignment_id"] == owner
+                    and row["requester_id"] == actor.accountId
                     and row["account_id"] != actor.accountId
                     and row["requester_security_version"] == actor_version,
                     "grant_authority_changed",
@@ -454,20 +513,34 @@ class StaffAssignments:
                     connection, organization, row["role"], row["scope"]
                 )
                 _require(policy == row["policy_version"], "scope_policy_changed")
+                expires = self._now(connection) + timedelta(hours=24)
+                evidence = self._grant_approval_evidence(connection, row)
+                binding = json.dumps(
+                    {
+                        "evidence": evidence,
+                        "fingerprint": self._grant_approval_fingerprint(
+                            row,
+                            version=version + 1,
+                            reviewer=actor.accountId,
+                            expires=expires,
+                            evidence=evidence,
+                        ),
+                    }
+                )
             state = "approved" if approve else "rejected"
-            now = self._now(connection)
             connection.execute(
                 text("""
                 UPDATE staff_authorization.grant_request
                 SET state=:state, version=version+1, approver_id=:approver,
-                    approval_expires_at=:expires
+                    approval_expires_at=:expires, approval_binding=CAST(:binding AS jsonb)
                 WHERE id=:id
             """),
                 {
                     "id": request_id,
                     "state": state,
                     "approver": actor.accountId if approve else None,
-                    "expires": now + timedelta(hours=24) if approve else None,
+                    "expires": expires,
+                    "binding": binding,
                 },
             )
             details = self._grant_details(
@@ -512,6 +585,7 @@ class StaffAssignments:
             row = self._grant(connection, organization, request_id)
             _require(
                 row["owner_assignment_id"] == owner
+                and row["requester_id"] == actor.accountId
                 and row["approver_id"] == actor.accountId
                 and row["account_id"] != actor.accountId
                 and row["requester_security_version"] == actor_version,
@@ -521,24 +595,47 @@ class StaffAssignments:
                 row, "executed", owner, "grant_execution_confirmed"
             )
             details["approval_version"] = version
-            if row["state"] == "executed" and row["version"] == version + 1:
+            replay = row["state"] == "executed" and row["version"] == version + 1
+            _require(
+                replay or (row["state"] == "approved" and row["version"] == version),
+                "stale_or_expired_approval",
+            )
+            expires = row["approval_expires_at"]
+            _require(
+                replay or expires > self._now(connection), "stale_or_expired_approval"
+            )
+            binding = row["approval_binding"]
+            _require(isinstance(binding, dict), "unbound_approval")
+            evidence = binding.get("evidence")
+            _require(isinstance(evidence, dict), "unbound_approval")
+            _require(
+                binding.get("fingerprint")
+                == self._grant_approval_fingerprint(
+                    row,
+                    version=version,
+                    reviewer=actor.accountId,
+                    expires=expires,
+                    evidence=evidence,
+                ),
+                "approval_payload_mismatch",
+            )
+            if replay:
+                # Return the committed effect without reopening the approval or assignment.
                 existing = connection.execute(
                     text("""
-                    SELECT id FROM staff_authorization.assignment WHERE request_id=:id
+                    SELECT id FROM staff_authorization.assignment
+                    WHERE request_id=:id AND organization_id=:organization_id AND account_id=:account_id
+                        AND role=:role AND scope=:scope AND policy_version=:policy_version
                 """),
-                    {"id": request_id},
-                ).scalar_one()
+                    dict(row),
+                ).scalar_one_or_none()
+                if not isinstance(existing, UUID):
+                    raise AuthorizationDenied("approval_effect_unavailable")
                 return existing, {
                     **details,
                     "assignment_id": existing,
                     "idempotent": True,
                 }
-            _require(
-                row["state"] == "approved"
-                and row["version"] == version
-                and row["approval_expires_at"] > self._now(connection),
-                "stale_or_expired_approval",
-            )
             _require(
                 self._live_account(connection, organization, row["account_id"])
                 == row["target_security_version"],
@@ -548,6 +645,11 @@ class StaffAssignments:
                 connection, organization, row["role"], row["scope"]
             )
             _require(policy == row["policy_version"], "scope_policy_changed")
+            _require(
+                evidence == self._grant_approval_evidence(connection, row),
+                "approval_evidence_changed",
+            )
+            _require(expires > self._now(connection), "stale_or_expired_approval")
             assignment = uuid4()
             connection.execute(
                 text("""

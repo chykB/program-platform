@@ -159,10 +159,16 @@ def request(
     )
 
 
-def approve(assignments: StaffAssignments, request_id: UUID, *, confirm=True) -> None:
+def approve(
+    assignments: StaffAssignments,
+    request_id: UUID,
+    *,
+    confirm: bool = True,
+    actor: VerifiedSession | None = None,
+) -> None:
     assignments.decide_grant(
         ORG,
-        session(OWNER_ID),
+        actor if actor is not None else session(OWNER_ID),
         request_id,
         version=1,
         approve=True,
@@ -332,6 +338,15 @@ def test_grant_execution_and_revocation_are_exact_and_immediate(
     assert check(assignments, staff, scope=SECOND_SCOPE) == second_assignment
 
     with assignments.engine.connect() as connection:
+        execution_events = connection.scalars(
+            text("""
+            SELECT details->>'idempotent' FROM staff_authorization.audit_event
+            WHERE operation='execute_grant' AND outcome='allowed' AND details->>'request_id'=:id
+        """),
+            {"id": str(grant_id)},
+        ).all()
+        assert execution_events.count(None) == 1
+        assert execution_events.count("true") == 2
         details = connection.scalar(
             text("""
                 SELECT details FROM staff_authorization.audit_event
@@ -458,6 +473,166 @@ def test_approval_expires_and_invalidates_after_target_or_policy_changes(
         execute(assignments, grant_id)
 
 
+def test_only_current_human_owner_can_decide_and_cancellation_invalidates_approval(
+    assignments: StaffAssignments,
+) -> None:
+    bootstrap(assignments)
+    grant_id = request(assignments)
+    with pytest.raises(AuthorizationDenied, match="owner_assignment_required"):
+        approve(assignments, grant_id, actor=session(STAFF))
+    forged = session(OTHER).model_copy(update={"accountId": OWNER_ID})
+    with pytest.raises(AuthorizationDenied, match="privileged_session_required"):
+        approve(assignments, grant_id, actor=forged)
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        decisions = [executor.submit(approve, assignments, grant_id) for _ in range(2)]
+        outcomes = [decision.exception() for decision in decisions]
+    assert outcomes.count(None) == 1
+    errors = [outcome for outcome in outcomes if outcome is not None]
+    assert len(errors) == 1 and isinstance(errors[0], AuthorizationDenied)
+    assert str(errors[0]) == "stale_grant_request"
+
+    assignments.cancel_grant(
+        ORG,
+        session(OWNER_ID),
+        grant_id,
+        version=2,
+        confirmed=True,
+        reason=REASON,
+        correlation_id=uuid4(),
+    )
+    with pytest.raises(AuthorizationDenied, match="stale_or_expired_approval"):
+        execute(assignments, grant_id)
+    with assignments.engine.begin() as connection:
+        assert (
+            connection.scalar(
+                text("""
+            SELECT count(*) FROM staff_authorization.audit_event
+            WHERE operation='approve_grant' AND outcome='allowed'
+        """)
+            )
+            == 1
+        )
+        assert (
+            connection.scalar(
+                text("""
+            SELECT count(*) FROM staff_authorization.assignment WHERE request_id=:id
+        """),
+                {"id": grant_id},
+            )
+            == 0
+        )
+    with (
+        pytest.raises(DBAPIError, match="cannot be rewritten or reopened"),
+        assignments.engine.begin() as connection,
+    ):
+        connection.execute(
+            text("""
+            UPDATE staff_authorization.grant_request SET state='approved', version=2 WHERE id=:id
+        """),
+            {"id": grant_id},
+        )
+
+
+@pytest.mark.parametrize("changed_field", ["scope", "validity"])
+def test_bound_approval_rejects_changes_to_the_exact_request(
+    assignments: StaffAssignments,
+    changed_field: str,
+) -> None:
+    bootstrap(assignments)
+    grant_id = request(assignments)
+    approve(assignments, grant_id)
+    change = {
+        "scope": "scope=:scope",
+        "validity": "approval_expires_at=approval_expires_at + interval '1 hour'",
+    }[changed_field]
+    with assignments.engine.begin() as connection:
+        connection.execute(
+            text(f"""
+            UPDATE staff_authorization.grant_request SET {change} WHERE id=:id
+        """),
+            {"id": grant_id, "scope": SECOND_SCOPE},
+        )
+    with pytest.raises(AuthorizationDenied, match="approval_payload_mismatch"):
+        execute(assignments, grant_id)
+    with (
+        pytest.raises(DBAPIError, match="cannot be rewritten or reopened"),
+        assignments.engine.begin() as connection,
+    ):
+        connection.execute(
+            text("""
+            UPDATE staff_authorization.grant_request SET approval_binding=NULL WHERE id=:id
+        """),
+            {"id": grant_id},
+        )
+
+
+@pytest.mark.parametrize("subject", ["owner", "target", "policy"])
+def test_restoring_changed_authority_does_not_restore_an_unused_approval(
+    assignments: StaffAssignments,
+    subject: str,
+) -> None:
+    bootstrap(assignments)
+    grant_id = request(assignments)
+    approve(assignments, grant_id)
+    if subject == "policy":
+        statement = """
+            UPDATE staff_authorization.scope_policy SET active=:active
+            WHERE organization_id=:org AND role=:role AND scope=:scope
+        """
+        key = {"org": ORG, "role": ROLE, "scope": SCOPE}
+        denied = "scope_not_approved"
+    else:
+        statement = """
+            UPDATE staff_authorization.membership SET active=:active
+            WHERE organization_id=:org AND account_id=:account
+        """
+        key = {"org": ORG, "account": OWNER_ID if subject == "owner" else STAFF}
+        denied = "account_outside_active_membership"
+    with assignments.engine.begin() as connection:
+        connection.execute(text(statement), {**key, "active": False})
+    with pytest.raises(AuthorizationDenied, match=denied):
+        execute(assignments, grant_id)
+    with assignments.engine.begin() as connection:
+        connection.execute(text(statement), {**key, "active": True})
+    with pytest.raises(AuthorizationDenied, match="approval_evidence_changed"):
+        execute(assignments, grant_id)
+
+
+@pytest.mark.parametrize("assignments", ["0006"], indirect=True)
+def test_approval_migration_preserves_legacy_records_without_authorizing_effects(
+    assignments: StaffAssignments,
+) -> None:
+    bootstrap(assignments)
+    grant_id = request(assignments)
+    with assignments.engine.begin() as connection:
+        connection.execute(
+            text("""
+            UPDATE staff_authorization.grant_request SET state='approved', version=2,
+                approver_id=:owner, approval_expires_at=clock_timestamp() + interval '24 hours'
+            WHERE id=:id
+        """),
+            {"owner": OWNER_ID, "id": grant_id},
+        )
+    command.upgrade(migration_config(), "head")
+    with pytest.raises(AuthorizationDenied, match="unbound_approval"):
+        execute(assignments, grant_id)
+    with assignments.engine.connect() as connection:
+        assert connection.execute(
+            text("""
+            SELECT state, version, approver_id, approval_binding
+            FROM staff_authorization.grant_request WHERE id=:id
+        """),
+            {"id": grant_id},
+        ).one() == ("approved", 2, OWNER_ID, None)
+
+    new_grant = request(assignments, scope=SECOND_SCOPE)
+    approve(assignments, new_grant)
+    with pytest.raises(DBAPIError, match="Bound staff grant approval history requires"):
+        command.downgrade(migration_config(), "0006")
+    assert execute(assignments, new_grant)
+
+
 @pytest.mark.parametrize("deferred", [False, True], ids=["insert", "commit"])
 def test_failed_audit_rolls_back_authorized_effects_and_denials_remain_denials(
     assignments: StaffAssignments, deferred: bool, caplog: pytest.LogCaptureFixture
@@ -465,6 +640,7 @@ def test_failed_audit_rolls_back_authorized_effects_and_denials_remain_denials(
     bootstrap(assignments)
     grant_id = request(assignments)
     approve(assignments, grant_id)
+    pending_id = request(assignments, scope=SECOND_SCOPE)
     trigger = (
         "CREATE CONSTRAINT TRIGGER synthetic_audit_fault AFTER INSERT"
         if deferred
@@ -482,6 +658,9 @@ def test_failed_audit_rolls_back_authorized_effects_and_denials_remain_denials(
             {trigger} ON staff_authorization.audit_event {defer}
             FOR EACH ROW EXECUTE FUNCTION staff_authorization.synthetic_audit_fault()
         """)
+
+    with pytest.raises(AuthorizationDenied, match="authorization_store_unavailable"):
+        approve(assignments, pending_id)
 
     correlation = uuid4()
     with pytest.raises(AuthorizationDenied, match="authorization_store_unavailable"):
@@ -525,6 +704,7 @@ def test_failed_audit_rolls_back_authorized_effects_and_denials_remain_denials(
 
     with pytest.raises(AuthorizationDenied, match="operation_outside_assignment"):
         check(assignments, session(STAFF))
+    approve(assignments, pending_id)
     assignment = execute(assignments, grant_id)
     assert check(assignments, session(STAFF)) == assignment
 
@@ -854,7 +1034,7 @@ def test_audit_migration_preserves_legacy_events_and_guards_downgrade(
         """),
             {"details": dumps(details)},
         ).one()
-    command.upgrade(migration_config(), "head")
+    command.upgrade(migration_config(), "0006")
     with assignments.engine.connect() as connection:
         after = connection.execute(
             text("""
