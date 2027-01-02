@@ -1,9 +1,9 @@
 """Internal M1 assignment foundation. Deliberately has no HTTP entry point."""
 
+import logging
 import re
 from collections.abc import Callable, Mapping
 from datetime import datetime, timedelta
-from json import dumps
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -11,6 +11,9 @@ from sqlalchemy import Connection, Engine, text
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.api.session import VerifiedSession
+from app.platform.audit import AuditWriteError, append_staff_audit
+
+logger = logging.getLogger(__name__)
 
 OWNER = "organization_owner"
 ADMINISTRATIVE = frozenset({"academic_administrator", "technical_administrator"})
@@ -30,32 +33,6 @@ class StaffAssignments:
     def __init__(self, engine: Engine) -> None:
         self.engine = engine
 
-    @staticmethod
-    def _audit(
-        connection: Connection,
-        organization: str,
-        actor: str,
-        session: str,
-        operation: str,
-        outcome: str,
-        details: Mapping[str, Any],
-    ) -> None:
-        connection.execute(
-            text("""
-                INSERT INTO staff_authorization.audit_event
-                    (organization_id, actor_id, session_id, operation, outcome, details)
-                VALUES (:org, :actor, :session, :operation, :outcome, CAST(:details AS jsonb))
-            """),
-            {
-                "org": organization,
-                "actor": actor,
-                "session": session,
-                "operation": operation,
-                "outcome": outcome,
-                "details": dumps(dict(details), default=str),
-            },
-        )
-
     def _change[T](
         self,
         organization: str,
@@ -70,36 +47,42 @@ class StaffAssignments:
         try:
             with self.engine.begin() as connection:
                 result, details = work(connection)
-                self._audit(
+                append_staff_audit(
                     connection,
-                    organization,
-                    actor,
-                    session,
-                    operation,
-                    "allowed",
-                    {**details, "correlation_id": correlation_id},
+                    organization=organization,
+                    actor=actor,
+                    session=session,
+                    operation=operation,
+                    outcome="allowed",
+                    correlation_id=correlation_id,
+                    details=details,
                 )
                 return result
         except AuthorizationDenied as error:
             try:
+                # The attempted change has rolled back. Persist the denial separately.
                 with self.engine.begin() as connection:
-                    self._audit(
+                    append_staff_audit(
                         connection,
-                        organization,
-                        actor,
-                        session,
-                        operation,
-                        "denied",
-                        {
-                            "reason_code": str(error),
-                            "correlation_id": correlation_id,
-                            "subject_id": subject_id,
-                        },
+                        organization=organization,
+                        actor=actor,
+                        session=session,
+                        operation=operation,
+                        outcome="denied",
+                        correlation_id=correlation_id,
+                        details={"reason_code": str(error), "subject_id": subject_id},
                     )
-            except SQLAlchemyError:
-                pass  # An unavailable audit store cannot turn a denial into an allowance.
+            except (AuditWriteError, SQLAlchemyError):
+                logger.error(
+                    "Authorization denial audit unavailable, correlation_id=%s",
+                    correlation_id,
+                )
             raise
-        except SQLAlchemyError:
+        except (AuditWriteError, SQLAlchemyError):
+            logger.error(
+                "Authorization transaction unavailable, correlation_id=%s",
+                correlation_id,
+            )
             raise AuthorizationDenied("authorization_store_unavailable") from None
 
     @staticmethod
@@ -300,12 +283,14 @@ class StaffAssignments:
                 "policy_version": BOOTSTRAP_POLICY,
                 "assignment_id": assignment,
                 "to_state": "active",
+                "bootstrap_authorization_ref": record["bootstrap_authorization_ref"],
+                "reason_code": "bootstrap_authorization_verified",
             }
 
         return self._change(
             organization,
             operator_id,
-            authorization_ref,
+            "offline",
             "bootstrap_owner",
             correlation_id,
             work,
@@ -378,7 +363,8 @@ class StaffAssignments:
                 "policy_version": policy,
                 "request_id": request_id,
                 "to_state": "pending",
-                "reason": reason.strip(),
+                "authority_assignment_id": owner,
+                "reason_code": "grant_request_submitted",
             }
 
         return self._change(
@@ -411,7 +397,7 @@ class StaffAssignments:
 
     @staticmethod
     def _grant_details(
-        row: Mapping[str, Any], to_state: str, reason: str
+        row: Mapping[str, Any], to_state: str, owner: UUID, reason_code: str
     ) -> dict[str, Any]:
         return {
             "request_id": row["id"],
@@ -421,7 +407,8 @@ class StaffAssignments:
             "policy_version": row["policy_version"],
             "prior_state": row["state"],
             "to_state": to_state,
-            "reason": reason.strip(),
+            "authority_assignment_id": owner,
+            "reason_code": reason_code,
         }
 
     def decide_grant(
@@ -483,7 +470,12 @@ class StaffAssignments:
                     "expires": now + timedelta(hours=24) if approve else None,
                 },
             )
-            details = self._grant_details(row, state, reason)
+            details = self._grant_details(
+                row,
+                state,
+                owner,
+                "approval_confirmed" if approve else "rejection_confirmed",
+            )
             if approve:
                 details["approval_version"] = version + 1
             return None, details
@@ -525,7 +517,9 @@ class StaffAssignments:
                 and row["requester_security_version"] == actor_version,
                 "grant_authority_changed",
             )
-            details = self._grant_details(row, "executed", reason)
+            details = self._grant_details(
+                row, "executed", owner, "grant_execution_confirmed"
+            )
             details["approval_version"] = version
             if row["state"] == "executed" and row["version"] == version + 1:
                 existing = connection.execute(
@@ -602,7 +596,7 @@ class StaffAssignments:
         correlation_id: UUID,
     ) -> None:
         def work(connection: Connection) -> tuple[None, Mapping[str, Any]]:
-            self._owner(connection, organization, actor, fresh=True)
+            owner, _ = self._owner(connection, organization, actor, fresh=True)
             _require(
                 confirmed and 1 <= len(reason.strip()) <= 250,
                 "confirmation_or_reason_missing",
@@ -619,7 +613,9 @@ class StaffAssignments:
             """),
                 {"id": request_id},
             )
-            return None, self._grant_details(row, "cancelled", reason)
+            return None, self._grant_details(
+                row, "cancelled", owner, "cancellation_confirmed"
+            )
 
         self._change(
             organization,
@@ -644,7 +640,7 @@ class StaffAssignments:
         correlation_id: UUID,
     ) -> None:
         def work(connection: Connection) -> tuple[None, Mapping[str, Any]]:
-            self._owner(connection, organization, actor, fresh=True)
+            owner, _ = self._owner(connection, organization, actor, fresh=True)
             _require(
                 confirmed and 1 <= len(reason.strip()) <= 250,
                 "confirmation_or_reason_missing",
@@ -674,7 +670,8 @@ class StaffAssignments:
                 "request_id": row["request_id"],
                 "prior_state": "active",
                 "to_state": "revoked",
-                "reason": reason.strip(),
+                "authority_assignment_id": owner,
+                "reason_code": "revocation_confirmed",
             }
             if row["revoked_at"] is not None and row["version"] == version + 1:
                 return None, {**details, "prior_state": "revoked", "idempotent": True}
@@ -711,7 +708,7 @@ class StaffAssignments:
         def work(
             connection: Connection,
         ) -> tuple[list[dict[str, Any]], Mapping[str, Any]]:
-            self._owner(connection, organization, actor, fresh=False)
+            owner, _ = self._owner(connection, organization, actor, fresh=False)
             rows = connection.execute(
                 text("""
                 SELECT id, account_id, role, scope, granted_at, revoked_at, version
@@ -720,7 +717,10 @@ class StaffAssignments:
             """),
                 {"org": organization},
             ).mappings()
-            return [dict(row) for row in rows], {}
+            return [dict(row) for row in rows], {
+                "authority_assignment_id": owner,
+                "reason_code": "scoped_metadata_read",
+            }
 
         return self._change(
             organization,
@@ -741,7 +741,7 @@ class StaffAssignments:
         def work(
             connection: Connection,
         ) -> tuple[list[dict[str, Any]], Mapping[str, Any]]:
-            self._owner(connection, organization, actor, fresh=False)
+            owner, _ = self._owner(connection, organization, actor, fresh=False)
             rows = connection.execute(
                 text("""
                 SELECT id, account_id, role, scope, state, version,
@@ -751,7 +751,10 @@ class StaffAssignments:
             """),
                 {"org": organization},
             ).mappings()
-            return [dict(row) for row in rows], {}
+            return [dict(row) for row in rows], {
+                "authority_assignment_id": owner,
+                "reason_code": "scoped_metadata_read",
+            }
 
         return self._change(
             organization,

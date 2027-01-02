@@ -1,6 +1,7 @@
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
+from json import dumps
 from pathlib import Path
 from uuid import UUID, uuid4
 
@@ -8,10 +9,11 @@ import pytest
 from alembic import command
 from alembic.config import Config
 from sqlalchemy import URL, create_engine, text
-from sqlalchemy.exc import DBAPIError, SQLAlchemyError
+from sqlalchemy.exc import DBAPIError
 
 from app.api.session import VerifiedSession
 from app.authorization import OWNER, AuthorizationDenied, StaffAssignments
+from app.platform.audit import AuditWriteError, append_staff_audit
 
 ORG = "program"
 OWNER_ID = "owner"
@@ -31,7 +33,9 @@ def migration_config() -> Config:
 
 @pytest.fixture
 def assignments(
-    postgres_urls: tuple[URL, URL, URL], monkeypatch: pytest.MonkeyPatch
+    postgres_urls: tuple[URL, URL, URL],
+    monkeypatch: pytest.MonkeyPatch,
+    request: pytest.FixtureRequest,
 ) -> Iterator[StaffAssignments]:
     app_url, migration_url, _ = postgres_urls
     monkeypatch.setenv("PROGRAM_PLATFORM_ENVIRONMENT", "test")
@@ -39,7 +43,7 @@ def assignments(
     monkeypatch.setenv(
         "PROGRAM_PLATFORM_MIGRATION_DATABASE_URL", migration_url.render_as_string()
     )
-    command.upgrade(migration_config(), "head")
+    command.upgrade(migration_config(), getattr(request, "param", "head"))
     engine = create_engine(migration_url)
     try:
         with engine.begin() as connection:
@@ -195,6 +199,7 @@ def check(
         )
 
 
+@pytest.mark.parametrize("assignments", ["0005"], indirect=True)
 def test_bootstrap_requires_recorded_operator_and_can_run_only_once(
     assignments: StaffAssignments,
 ) -> None:
@@ -453,24 +458,70 @@ def test_approval_expires_and_invalidates_after_target_or_policy_changes(
         execute(assignments, grant_id)
 
 
+@pytest.mark.parametrize("deferred", [False, True], ids=["insert", "commit"])
 def test_failed_audit_rolls_back_authorized_effects_and_denials_remain_denials(
-    assignments: StaffAssignments, monkeypatch: pytest.MonkeyPatch
+    assignments: StaffAssignments, deferred: bool, caplog: pytest.LogCaptureFixture
 ) -> None:
     bootstrap(assignments)
     grant_id = request(assignments)
     approve(assignments, grant_id)
+    trigger = (
+        "CREATE CONSTRAINT TRIGGER synthetic_audit_fault AFTER INSERT"
+        if deferred
+        else "CREATE TRIGGER synthetic_audit_fault BEFORE INSERT"
+    )
+    defer = "DEFERRABLE INITIALLY DEFERRED" if deferred else ""
+    with assignments.engine.begin() as connection:
+        connection.exec_driver_sql("""
+            CREATE FUNCTION staff_authorization.synthetic_audit_fault() RETURNS trigger
+            LANGUAGE plpgsql AS $$
+            BEGIN RAISE EXCEPTION 'synthetic failure detail'; END
+            $$
+        """)
+        connection.exec_driver_sql(f"""
+            {trigger} ON staff_authorization.audit_event {defer}
+            FOR EACH ROW EXECUTE FUNCTION staff_authorization.synthetic_audit_fault()
+        """)
 
-    def unavailable(*_args: object) -> None:
-        raise SQLAlchemyError("Synthetic audit failure")
-
-    with monkeypatch.context() as failed:
-        failed.setattr(assignments, "_audit", unavailable)
-        with pytest.raises(
-            AuthorizationDenied, match="authorization_store_unavailable"
-        ):
-            execute(assignments, grant_id)
-        with pytest.raises(AuthorizationDenied, match="self_grant_denied"):
-            request(assignments, target=OWNER_ID)
+    correlation = uuid4()
+    with pytest.raises(AuthorizationDenied, match="authorization_store_unavailable"):
+        assignments.execute_grant(
+            ORG,
+            session(OWNER_ID),
+            grant_id,
+            version=2,
+            confirmed=True,
+            reason=REASON,
+            correlation_id=correlation,
+        )
+    with pytest.raises(AuthorizationDenied, match="self_grant_denied"):
+        request(assignments, target=OWNER_ID)
+    assert str(correlation) in caplog.text
+    assert "denial audit unavailable" in caplog.text
+    assert "synthetic failure detail" not in caplog.text
+    with assignments.engine.begin() as connection:
+        assert (
+            connection.scalar(
+                text(
+                    "SELECT state FROM staff_authorization.grant_request WHERE id=:id"
+                ),
+                {"id": grant_id},
+            )
+            == "approved"
+        )
+        assert (
+            connection.scalar(
+                text("""
+            SELECT count(*) FROM staff_authorization.audit_event
+            WHERE correlation_id=:id OR outcome='denied'
+        """),
+                {"id": correlation},
+            )
+            == 0
+        )
+        connection.exec_driver_sql("""
+            DROP TRIGGER synthetic_audit_fault ON staff_authorization.audit_event
+        """)
 
     with pytest.raises(AuthorizationDenied, match="operation_outside_assignment"):
         check(assignments, session(STAFF))
@@ -581,3 +632,250 @@ def test_mutation_requires_current_persisted_password_and_mfa_proof(
         )
     with pytest.raises(AuthorizationDenied, match="privileged_session_required"):
         assignments.list_assignments(ORG, historical, correlation_id=uuid4())
+
+
+def test_audit_preserves_attribution_and_excludes_credential_payloads(
+    assignments: StaffAssignments,
+) -> None:
+    authority = bootstrap(assignments)
+    denied = uuid4()
+    supplied_secret = "synthetic-secret-that-must-not-be-recorded"
+    with pytest.raises(AuthorizationDenied, match="bootstrap_authorization_mismatch"):
+        assignments.bootstrap_owner(
+            ORG,
+            OWNER_ID,
+            operator_id="operator",
+            authorization_ref=supplied_secret,
+            correlation_id=denied,
+        )
+    correlation = uuid4()
+    grant = assignments.request_grant(
+        ORG,
+        session(OWNER_ID),
+        STAFF,
+        ROLE,
+        SCOPE,
+        reason=supplied_secret,
+        correlation_id=correlation,
+    )
+    with assignments.engine.connect() as connection:
+        events = {
+            entry.correlation_id: entry
+            for entry in connection.execute(
+                text("""
+            SELECT correlation_id, organization_id, actor_id, session_id, operation,
+                   outcome, occurred_at, details FROM staff_authorization.audit_event
+            WHERE organization_id=:org
+        """),
+                {"org": ORG},
+            )
+        }
+        allowed = events[correlation]
+        assert (
+            allowed.actor_id,
+            allowed.session_id,
+            allowed.operation,
+            allowed.outcome,
+        ) == (OWNER_ID, f"{OWNER_ID}-session", "request_grant", "allowed")
+        assert allowed.occurred_at.tzinfo is not None
+        assert allowed.details == {
+            "authority_assignment_id": str(authority),
+            "target": STAFF,
+            "role": ROLE,
+            "scope": SCOPE,
+            "policy_version": "v1",
+            "request_id": str(grant),
+            "to_state": "pending",
+            "reason_code": "grant_request_submitted",
+            "correlation_id": str(correlation),
+        }
+        assert events[denied].outcome == "denied"
+        assert (
+            events[denied].details["reason_code"] == "bootstrap_authorization_mismatch"
+        )
+        assert events[denied].session_id == "offline"
+        approved_bootstrap = next(
+            event
+            for event in events.values()
+            if event.operation == "bootstrap_owner" and event.outcome == "allowed"
+        )
+        assert (
+            approved_bootstrap.details["bootstrap_authorization_ref"]
+            == "synthetic-approval"
+        )
+        assert all(supplied_secret not in str(event) for event in events.values())
+
+    with (
+        pytest.raises(AuditWriteError, match="active transaction"),
+        assignments.engine.connect() as idle,
+    ):
+        append_staff_audit(
+            idle,
+            organization=ORG,
+            actor=OWNER_ID,
+            session="owner-session",
+            operation="request_grant",
+            outcome="allowed",
+            correlation_id=uuid4(),
+            details={"reason_code": "grant_request_submitted"},
+        )
+
+    with assignments.engine.begin() as connection:
+        for field in ("password", "token", "recovery_codes", "reason"):
+            with pytest.raises(
+                AuditWriteError, match="Invalid audit metadata"
+            ) as error:
+                append_staff_audit(
+                    connection,
+                    organization=ORG,
+                    actor=OWNER_ID,
+                    session="owner-session",
+                    operation="request_grant",
+                    outcome="allowed",
+                    correlation_id=uuid4(),
+                    details={
+                        "reason_code": "grant_request_submitted",
+                        field: supplied_secret,
+                    },
+                )
+            assert supplied_secret not in str(error.value)
+        assert connection.scalar(
+            text("SELECT count(*) FROM staff_authorization.audit_event")
+        ) == len(events)
+
+
+def test_audit_is_private_and_database_rejects_rewriting(
+    assignments: StaffAssignments, postgres_urls: tuple[URL, URL, URL]
+) -> None:
+    bootstrap(assignments)
+    with assignments.engine.begin() as connection:
+        # Simulate an ordinary role that can resolve the schema, without audit grants.
+        connection.exec_driver_sql(
+            "GRANT USAGE ON SCHEMA staff_authorization TO test_app"
+        )
+    ordinary = create_engine(postgres_urls[0])
+    try:
+        for statement in (
+            "SELECT id FROM staff_authorization.audit_event",
+            "INSERT INTO staff_authorization.audit_event (details) VALUES ('{}')",
+            "UPDATE staff_authorization.audit_event SET outcome='denied'",
+            "DELETE FROM staff_authorization.audit_event",
+            "TRUNCATE staff_authorization.audit_event",
+        ):
+            with (
+                pytest.raises(DBAPIError, match="permission denied"),
+                ordinary.begin() as connection,
+            ):
+                connection.exec_driver_sql(statement)
+    finally:
+        ordinary.dispose()
+
+    for statement in (
+        "UPDATE staff_authorization.audit_event SET outcome='denied'",
+        "DELETE FROM staff_authorization.audit_event",
+        "TRUNCATE staff_authorization.audit_event",
+    ):
+        with (
+            pytest.raises(DBAPIError, match="append-only"),
+            assignments.engine.begin() as connection,
+        ):
+            connection.exec_driver_sql(statement)
+    with assignments.engine.connect() as connection:
+        assert (
+            connection.scalar(
+                text("SELECT outcome FROM staff_authorization.audit_event")
+            )
+            == "allowed"
+        )
+
+
+def test_concurrent_grant_requests_have_attributable_audit_outcomes(
+    assignments: StaffAssignments,
+) -> None:
+    authority = bootstrap(assignments)
+    correlations = [uuid4(), uuid4()]
+
+    def attempt(correlation: UUID) -> UUID | None:
+        try:
+            return assignments.request_grant(
+                ORG,
+                session(OWNER_ID),
+                STAFF,
+                ROLE,
+                SCOPE,
+                reason=REASON,
+                correlation_id=correlation,
+            )
+        except AuthorizationDenied as error:
+            assert str(error) == "duplicate_grant"
+            return None
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        outcomes = list(executor.map(attempt, correlations))
+    assert sum(result is not None for result in outcomes) == 1
+    with assignments.engine.connect() as connection:
+        assert (
+            connection.scalar(
+                text("SELECT count(*) FROM staff_authorization.grant_request")
+            )
+            == 1
+        )
+        for correlation, grant in zip(correlations, outcomes, strict=True):
+            event = connection.execute(
+                text("""
+                SELECT actor_id, outcome, details FROM staff_authorization.audit_event
+                WHERE organization_id=:org AND correlation_id=:correlation
+            """),
+                {"org": ORG, "correlation": correlation},
+            ).one()
+            assert event.actor_id == OWNER_ID
+            if grant is None:
+                assert event.outcome == "denied"
+                assert event.details["reason_code"] == "duplicate_grant"
+            else:
+                assert event.outcome == "allowed"
+                assert event.details["request_id"] == str(grant)
+                assert event.details["authority_assignment_id"] == str(authority)
+
+
+@pytest.mark.parametrize("assignments", ["0005"], indirect=True)
+def test_audit_migration_preserves_legacy_events_and_guards_downgrade(
+    assignments: StaffAssignments,
+) -> None:
+    correlation = uuid4()
+    details = {"correlation_id": str(correlation), "reason": REASON}
+    with assignments.engine.begin() as connection:
+        before = connection.execute(
+            text("""
+            INSERT INTO staff_authorization.audit_event
+                (organization_id, actor_id, session_id, operation, outcome, details)
+            VALUES ('program', 'owner', 'owner-session', 'request_grant', 'allowed', CAST(:details AS jsonb))
+            RETURNING id, occurred_at, details
+        """),
+            {"details": dumps(details)},
+        ).one()
+    command.upgrade(migration_config(), "head")
+    with assignments.engine.connect() as connection:
+        after = connection.execute(
+            text("""
+            SELECT id, occurred_at, details, correlation_id FROM staff_authorization.audit_event
+            WHERE organization_id=:org AND correlation_id=:correlation
+        """),
+            {"org": ORG, "correlation": correlation},
+        ).one()
+        assert tuple(after) == (*before, correlation)
+    with pytest.raises(
+        DBAPIError,
+        match="Authorization audit history requires an approved recovery procedure",
+    ):
+        command.downgrade(migration_config(), "0005")
+    with assignments.engine.connect() as connection:
+        assert (
+            connection.scalar(text("SELECT version_num FROM alembic_version")) == "0006"
+        )
+        assert (
+            connection.scalar(
+                text("SELECT count(*) FROM staff_authorization.audit_event")
+            )
+            == 1
+        )
