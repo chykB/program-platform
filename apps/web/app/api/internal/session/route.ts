@@ -27,7 +27,7 @@ export async function POST(request: Request) {
     if (!result?.user.active || !result.user.emailVerified) {
       return new Response(null, { status: 401, headers: authNoStore });
     }
-    const state = await sessionState(runtime, result.session.id, result.user.id);
+    const state = await sessionState(runtime.database, result.session.id, result.user.id);
     if (!state || state.restricted) return new Response(null, { status: 401, headers: authNoStore });
     return Response.json({
       accountId: result.user.id,

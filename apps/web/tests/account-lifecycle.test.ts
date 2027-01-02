@@ -1,5 +1,7 @@
 // @vitest-environment node
 
+import { setTimeout as delay } from "node:timers/promises";
+
 import { base32 } from "@better-auth/utils/base32";
 import { createOTP } from "@better-auth/utils/otp";
 import { Client } from "pg";
@@ -221,10 +223,54 @@ test.skipIf(!database)("scopes account reads and writes to the verified session 
   expect(await (await profile(aliceCookie)).json()).toEqual({ ...aliceProfile, name: "Alice updated" });
   expect(await (await profile(bobCookie)).json()).toEqual(bobProfile);
 
-  const ownerAction = await post("grant-role", forgedTarget, aliceCookie, forgedHeaders);
-  expect(ownerAction.status).toBe(400);
+  for (const action of ["grant-role", "suspend", "restore", "export", "delete", "accept-policy"]) {
+    const denied = await post(action, forgedTarget, aliceCookie, forgedHeaders);
+    expect(denied.status).toBe(400);
+    expect(denied.headers.get("cache-control")).toBe("private, no-store");
+    expect(await denied.text()).toBe("");
+  }
   expect((await post("revoke-others", forgedTarget, aliceCookie, forgedHeaders)).status).toBe(200);
   expect(await (await profile(bobOtherSession)).json()).toEqual(bobProfile);
+}, 15_000);
+
+test.skipIf(!database)("rejects a name correction when email verification is lost before the write", async () => {
+  await client.query("DELETE FROM auth.rate_budget");
+  const email = "correction-race@identity.test";
+  const password = "a synthetic correction test password";
+  expect((await post("register", { email, name: "Original name", password })).status).toBe(202);
+  expect((await post("verify", { token: tokenFrom(email, "verify") })).status).toBe(200);
+  const cookie = await signIn(email, password);
+
+  await client.query("BEGIN");
+  let correction: Promise<Response> | undefined;
+  try {
+    await client.query('UPDATE auth."user" SET "emailVerified"=false WHERE email=$1', [email]);
+    correction = post("rename", { name: "Disallowed name" }, cookie);
+    let awaitingAccountLock = false;
+    for (let attempt = 0; attempt < 100; attempt++) {
+      const state = await client.query<{ blocked: boolean }>(`
+        SELECT EXISTS (
+          SELECT 1 FROM pg_stat_activity
+          WHERE datname=current_database() AND pg_backend_pid()=ANY(pg_blocking_pids(pid))
+        ) AS blocked
+      `);
+      if (state.rows[0].blocked) {
+        awaitingAccountLock = true;
+        break;
+      }
+      await delay(20);
+    }
+    expect(awaitingAccountLock).toBe(true);
+    await client.query("COMMIT");
+  } finally {
+    await client.query("ROLLBACK");
+    await correction;
+  }
+
+  expect((await correction)?.status).toBe(401);
+  expect((await profile(cookie)).status).toBe(401);
+  const stored = await client.query('SELECT name FROM auth."user" WHERE email=$1', [email]);
+  expect(stored.rows[0].name).toBe("Original name");
 }, 15_000);
 
 function staffProof(cookie: string, extra?: HeadersInit) {

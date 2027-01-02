@@ -2,7 +2,7 @@ import { randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 
 import { createOTP } from "@better-auth/utils/otp";
 import { makeSignature, symmetricDecrypt, symmetricEncrypt } from "better-auth/crypto";
-import type { PoolClient } from "pg";
+import type { Pool, PoolClient } from "pg";
 
 import { reserveAccountBudget, transaction } from "./account-rate-limit";
 import { getAuthRuntime, verifyPassword } from "./auth";
@@ -36,14 +36,18 @@ function result(status: number, body: object = {}, cookie?: string) {
   return Response.json(body, { status, headers: responseHeaders });
 }
 
-export async function sessionState(runtime: Runtime, id: string, accountId: string) {
-  const state = await runtime.database.query<{
+export async function sessionState(
+  database: Pool | PoolClient, id: string, accountId: string, lockSession = false,
+) {
+  const state = await database.query<{
+    name: string;
+    email: string;
     restricted: boolean;
     factor_status: "unconfigured" | "verified" | null;
     password_verified_at: Date | null;
     mfa_verified_at: Date | null;
   }>(`
-    SELECT (s.recovery_only OR coalesce(f.recovering, false) OR
+    SELECT u.name, u.email, (s.recovery_only OR coalesce(f.recovering, false) OR
       (coalesce(f.verified, false) AND s.staff_security_version IS DISTINCT FROM u.security_version)) AS restricted,
       CASE WHEN f.verified THEN 'verified'
         WHEN f.account_id IS NOT NULL AND NOT f.recovering THEN 'unconfigured' END AS factor_status,
@@ -52,6 +56,7 @@ export async function sessionState(runtime: Runtime, id: string, accountId: stri
     FROM auth.session s JOIN auth."user" u ON u.id=s."userId"
     LEFT JOIN auth.staff_factor f ON f.account_id=u.id
     WHERE s.id=$1 AND u.id=$2 AND s."expiresAt">clock_timestamp() AND u.active AND u."emailVerified"
+    ${lockSession ? "FOR SHARE OF s" : ""}
   `, [id, accountId]);
   return state.rows[0] ?? null;
 }
